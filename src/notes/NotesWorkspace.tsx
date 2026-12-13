@@ -23,14 +23,14 @@ interface WorkspaceProps {
 }
 
 const MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024;
-const EXPANDED_KEY = 'mercury-notes.expanded.v1';
-const SIDEBAR_WIDTH_KEY = 'mercury-notes.sidebar.width';
-const SURFACE_KEY = 'mercury-notes.surface.v1';
-const FORMAT_OPEN_KEY = 'mercury-notes.format.open.v2';
-const SECTION_ORDER_KEY = 'mercury-notes.sections.order.v1';
-const SECTION_OPEN_KEY = 'mercury-notes.sections.open.v1';
-const ITEM_ORDER_KEY = 'mercury-notes.order.v1';
-const RECENT_HEIGHT_KEY = 'mercury-notes.recent.height';
+const EXPANDED_KEY = 'win-note.expanded.v1';
+const SIDEBAR_WIDTH_KEY = 'win-note.sidebar.width';
+const SURFACE_KEY = 'win-note.surface.v1';
+const FORMAT_OPEN_KEY = 'win-note.format.open.v2';
+const SECTION_ORDER_KEY = 'win-note.sections.order.v1';
+const SECTION_OPEN_KEY = 'win-note.sections.open.v1';
+const ITEM_ORDER_KEY = 'win-note.order.v1';
+const RECENT_HEIGHT_KEY = 'win-note.recent.height';
 const RECENT_DEFAULT_HEIGHT = 156;
 const SIDEBAR_DEFAULT = 252;
 const SIDEBAR_MIN = 180;
@@ -150,7 +150,7 @@ function readFormatOpen(): boolean {
 
 function rewriteAssetSrc(src: string): string {
   if (src.startsWith('/api/notes/assets/')) {
-    return `/api/plugins/mercury-notes/assets/${src.slice('/api/notes/assets/'.length)}`;
+    return `/api/plugins/win-note/assets/${src.slice('/api/notes/assets/'.length)}`;
   }
   return src;
 }
@@ -396,7 +396,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
       return true;
     } catch (err) {
       setLoading(false);
-      setError(err instanceof Error ? err.message : 'Cannot reach Mercury Notes.');
+      setError(err instanceof Error ? err.message : 'Cannot reach Win Note.');
       try {
         setStatusInfo(await api.status());
       } catch {
@@ -819,21 +819,21 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
   const toggleMode = () => {
     if (mode === 'full') {
       (host ?? ctx.host)?.navigate('/');
-      (host ?? ctx.host)?.notify({ kind: 'info', message: 'Switched to Chat — use the Mercury Notes pane on the right.' });
+      (host ?? ctx.host)?.notify({ kind: 'info', message: 'Switched to Chat — use the Win Note pane on the right.' });
     } else {
-      (host ?? ctx.host)?.navigate('/mercury-notes');
+      (host ?? ctx.host)?.navigate('/win-note');
     }
   };
 
   if (!loading && error && items.length === 0) {
     return (
       <div className="mn-root mn-empty-state" data-surface={surface}>
-        <h3>Mercury Notes — Connection Setup</h3>
+        <h3>Win Note — Connection Setup</h3>
         <p className="mn-error-text">{error}</p>
         {statusInfo && !statusInfo.configured && (
           <div className="mn-setup-box">
             <p>Add these 3 entries to your Hermes <code>.env</code> file, then restart the gateway:</p>
-            <pre>{`MERCURY_NOTES_URL=https://your-mercury-host\nMERCURY_NOTES_USERNAME=your-username\nMERCURY_NOTES_PASSWORD=your-password`}</pre>
+            <pre>{`WIN_NOTE_URL=https://your-mercury-host\nWIN_NOTE_USERNAME=your-username\nWIN_NOTE_PASSWORD=your-password`}</pre>
           </div>
         )}
         <div style={{ display: 'flex', gap: '8px' }}>

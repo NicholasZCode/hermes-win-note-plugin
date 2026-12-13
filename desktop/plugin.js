@@ -24,7 +24,7 @@ var NotesApi = class {
     } catch (err) {
       const anyErr = err;
       const status = Number(anyErr?.status ?? anyErr?.statusCode ?? 502);
-      throw new ApiError(anyErr?.message || "Mercury Notes request failed", status);
+      throw new ApiError(anyErr?.message || "Win Note request failed", status);
     }
   }
   status() {
@@ -37999,7 +37999,7 @@ var NoteConnection = class {
     this.pageId = pageId;
     this.changed = changed;
     if (typeof indexedDB !== "undefined") {
-      this.persistence = new IndexeddbPersistence(`hermes-mercury-notes-v1:${pageId}`, this.doc);
+      this.persistence = new IndexeddbPersistence(`hermes-win-note-v1:${pageId}`, this.doc);
     }
   }
   doc = new Doc();
@@ -38485,7 +38485,7 @@ function pathLabel(items, id2, separator = " \u203A ") {
 
 // src/notes/PagePicker.tsx
 import { Fragment as Fragment3, jsx as jsx3, jsxs as jsxs3 } from "react/jsx-runtime";
-var PANE_RECENT_HEIGHT_KEY = "mercury-notes.pane.recent.height.v1";
+var PANE_RECENT_HEIGHT_KEY = "win-note.pane.recent.height.v1";
 var PANE_RECENT_DEFAULT = 98;
 function readPaneRecentHeight() {
   try {
@@ -39202,7 +39202,7 @@ function StorageSettingsModal({
 // src/notes/sheet-width.tsx
 import { useState as useState5 } from "react";
 import { Fragment as Fragment5, jsx as jsx5 } from "react/jsx-runtime";
-var KEY = "mercury-notes.space.sheet";
+var KEY = "win-note.space.sheet";
 var SHEET_DEFAULT = 740;
 var SHEET_MIN = 460;
 function readWidth() {
@@ -39465,14 +39465,14 @@ ${body}
 // src/notes/NotesWorkspace.tsx
 import { Fragment as Fragment6, jsx as jsx6, jsxs as jsxs5 } from "react/jsx-runtime";
 var MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024;
-var EXPANDED_KEY = "mercury-notes.expanded.v1";
-var SIDEBAR_WIDTH_KEY = "mercury-notes.sidebar.width";
-var SURFACE_KEY = "mercury-notes.surface.v1";
-var FORMAT_OPEN_KEY = "mercury-notes.format.open.v2";
-var SECTION_ORDER_KEY = "mercury-notes.sections.order.v1";
-var SECTION_OPEN_KEY = "mercury-notes.sections.open.v1";
-var ITEM_ORDER_KEY = "mercury-notes.order.v1";
-var RECENT_HEIGHT_KEY = "mercury-notes.recent.height";
+var EXPANDED_KEY = "win-note.expanded.v1";
+var SIDEBAR_WIDTH_KEY = "win-note.sidebar.width";
+var SURFACE_KEY = "win-note.surface.v1";
+var FORMAT_OPEN_KEY = "win-note.format.open.v2";
+var SECTION_ORDER_KEY = "win-note.sections.order.v1";
+var SECTION_OPEN_KEY = "win-note.sections.open.v1";
+var ITEM_ORDER_KEY = "win-note.order.v1";
+var RECENT_HEIGHT_KEY = "win-note.recent.height";
 var RECENT_DEFAULT_HEIGHT = 156;
 var SIDEBAR_DEFAULT = 252;
 var SIDEBAR_MIN = 180;
@@ -39572,7 +39572,7 @@ function readFormatOpen() {
 }
 function rewriteAssetSrc(src) {
   if (src.startsWith("/api/notes/assets/")) {
-    return `/api/plugins/mercury-notes/assets/${src.slice("/api/notes/assets/".length)}`;
+    return `/api/plugins/win-note/assets/${src.slice("/api/notes/assets/".length)}`;
   }
   return src;
 }
@@ -39779,7 +39779,7 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
       return true;
     } catch (err) {
       setLoading(false);
-      setError(err instanceof Error ? err.message : "Cannot reach Mercury Notes.");
+      setError(err instanceof Error ? err.message : "Cannot reach Win Note.");
       try {
         setStatusInfo(await api.status());
       } catch {
@@ -40166,14 +40166,14 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
   const toggleMode = () => {
     if (mode === "full") {
       (host ?? ctx.host)?.navigate("/");
-      (host ?? ctx.host)?.notify({ kind: "info", message: "Switched to Chat \u2014 use the Mercury Notes pane on the right." });
+      (host ?? ctx.host)?.notify({ kind: "info", message: "Switched to Chat \u2014 use the Win Note pane on the right." });
     } else {
-      (host ?? ctx.host)?.navigate("/mercury-notes");
+      (host ?? ctx.host)?.navigate("/win-note");
     }
   };
   if (!loading && error && items.length === 0) {
     return /* @__PURE__ */ jsxs5("div", { className: "mn-root mn-empty-state", "data-surface": surface, children: [
-      /* @__PURE__ */ jsx6("h3", { children: "Mercury Notes \u2014 Connection Setup" }),
+      /* @__PURE__ */ jsx6("h3", { children: "Win Note \u2014 Connection Setup" }),
       /* @__PURE__ */ jsx6("p", { className: "mn-error-text", children: error }),
       statusInfo && !statusInfo.configured && /* @__PURE__ */ jsxs5("div", { className: "mn-setup-box", children: [
         /* @__PURE__ */ jsxs5("p", { children: [
@@ -40181,9 +40181,9 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
           /* @__PURE__ */ jsx6("code", { children: ".env" }),
           " file, then restart the gateway:"
         ] }),
-        /* @__PURE__ */ jsx6("pre", { children: `MERCURY_NOTES_URL=https://your-mercury-host
-MERCURY_NOTES_USERNAME=your-username
-MERCURY_NOTES_PASSWORD=your-password` })
+        /* @__PURE__ */ jsx6("pre", { children: `WIN_NOTE_URL=https://your-mercury-host
+WIN_NOTE_USERNAME=your-username
+WIN_NOTE_PASSWORD=your-password` })
       ] }),
       /* @__PURE__ */ jsxs5("div", { style: { display: "flex", gap: "8px" }, children: [
         /* @__PURE__ */ jsx6("button", { type: "button", className: "mn-tb-accent", onClick: () => void refreshTree(), children: "Retry Connection" }),
@@ -41118,7 +41118,7 @@ ${markdown(editor.getJSON())}`),
 }
 
 // src/styles.ts
-var MERCURY_NOTES_CSS = `
+var WIN_NOTE_CSS = `
 .mn-root {
   display: flex;
   height: 100%;
@@ -42319,7 +42319,7 @@ select.mn-input option {
 
 // src/plugin.tsx
 import { jsx as jsx7 } from "react/jsx-runtime";
-var STYLE_ID = "hermes-mercury-notes-styles";
+var STYLE_ID = "hermes-win-note-styles";
 function ensureStyles() {
   if (typeof document === "undefined") return () => {
   };
@@ -42329,15 +42329,15 @@ function ensureStyles() {
     el.id = STYLE_ID;
     document.head.appendChild(el);
   }
-  el.textContent = MERCURY_NOTES_CSS;
+  el.textContent = WIN_NOTE_CSS;
   return () => {
     const existing = document.getElementById(STYLE_ID);
     if (existing) existing.remove();
   };
 }
 var plugin_default = {
-  id: "mercury-notes",
-  name: "Mercury Notes",
+  id: "win-note",
+  name: "Win Note",
   register(ctx) {
     const removeStyles = ensureStyles();
     const api = new NotesApi(ctx);
@@ -42346,26 +42346,26 @@ var plugin_default = {
       removeStyles,
       // Option C — Full-page Notes route on the left rail
       ctx.register({
-        id: "mercury-notes-route",
+        id: "win-note-route",
         area: ROUTES_AREA,
-        data: { path: "/mercury-notes" },
+        data: { path: "/win-note" },
         render: () => /* @__PURE__ */ jsx7(NotesWorkspace, { ctx, api, mode: "full", selectedPageAtom })
       }),
       ctx.register({
-        id: "mercury-notes-nav",
+        id: "win-note-nav",
         area: SIDEBAR_NAV_AREA,
         order: 35,
         data: {
-          path: "/mercury-notes",
-          label: "Mercury Notes",
+          path: "/win-note",
+          label: "Win Note",
           codicon: "book"
         }
       }),
       // Option C — Dockable Side Pane beside Chat
       ctx.register({
-        id: "mercury-notes-pane",
+        id: "win-note-pane",
         area: "panes",
-        title: "Mercury Notes",
+        title: "Win Note",
         data: {
           placement: "right",
           width: "480px"
@@ -42374,14 +42374,14 @@ var plugin_default = {
       }),
       // Command palette shortcut
       ctx.register({
-        id: "mercury-notes-open-cmd",
+        id: "win-note-open-cmd",
         area: PALETTE_AREA,
         data: {
-          label: "Open Mercury Notes",
+          label: "Open Win Note",
           category: "Notes",
           run: () => {
             if (typeof document !== "undefined") {
-              (host2 ?? ctx.host)?.navigate("/mercury-notes");
+              (host2 ?? ctx.host)?.navigate("/win-note");
             }
           }
         }

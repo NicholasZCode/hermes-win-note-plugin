@@ -1,8 +1,8 @@
 {
-  "name": "hermes-mercury-notes-plugin",
+  "name": "hermes-win-note-plugin",
   "version": "0.1.0",
   "private": true,
-  "description": "Mercury Notes plugin for Hermes Agent & Hermes Desktop.",
+  "description": "Win Note plugin for Hermes Agent & Hermes Desktop.",
   "license": "MIT",
   "type": "module",
   "scripts": {

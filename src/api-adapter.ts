@@ -51,7 +51,7 @@ export class NotesApi {
     } catch (err: unknown) {
       const anyErr = err as { status?: number; statusCode?: number; message?: string };
       const status = Number(anyErr?.status ?? anyErr?.statusCode ?? 502);
-      throw new ApiError(anyErr?.message || 'Mercury Notes request failed', status);
+      throw new ApiError(anyErr?.message || 'Win Note request failed', status);
     }
   }
 

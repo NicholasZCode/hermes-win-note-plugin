@@ -12,7 +12,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mercury_client import MercuryConfig, MercuryNotesError, RemoteMercuryBackend  # noqa: E402
+from mercury_client import MercuryConfig, WinNoteError, RemoteMercuryBackend  # noqa: E402
 
 
 class _MockMercuryState:
@@ -170,7 +170,7 @@ class MercuryClientTests(unittest.TestCase):
 
     def test_bad_credentials_raises_401(self):
         client = self._client(password="wrong")
-        with self.assertRaises(MercuryNotesError) as ctx:
+        with self.assertRaises(WinNoteError) as ctx:
             client.tree()
         self.assertEqual(ctx.exception.status, 401)
 

@@ -1,4 +1,4 @@
-"""Mercury Notes plugin for Hermes Agent.
+"""Win Note plugin for Hermes Agent.
 
 Registers native Hermes tools so any chat can read, search, create, organize,
 and perform full rich TipTap/Yjs edits on notes stored on your Mercury server.
@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .mercury_client import MercuryNotesError, get_backend
+from .mercury_client import WinNoteError, get_backend
 
 logger = logging.getLogger(__name__)
 
@@ -28,8 +28,8 @@ def _dumps(data: Any) -> str:
 
 def _run_codec(payload: dict[str, Any]) -> dict[str, Any]:
     if not _CODEC_PATH.is_file():
-        raise MercuryNotesError(
-            f"Yjs codec bundle not found at {_CODEC_PATH}. Run `npm run build` in the mercury-notes plugin directory.",
+        raise WinNoteError(
+            f"Yjs codec bundle not found at {_CODEC_PATH}. Run `npm run build` in the win-note plugin directory.",
             status=500,
         )
     proc = subprocess.run(
@@ -42,10 +42,10 @@ def _run_codec(payload: dict[str, Any]) -> dict[str, Any]:
     stdout = proc.stdout.decode("utf-8", errors="replace").strip()
     if not stdout:
         stderr = proc.stderr.decode("utf-8", errors="replace").strip()
-        raise MercuryNotesError(f"Yjs codec returned no output: {stderr}", status=500)
+        raise WinNoteError(f"Yjs codec returned no output: {stderr}", status=500)
     data = json.loads(stdout)
     if not data.get("ok"):
-        raise MercuryNotesError(str(data.get("error") or "Yjs codec error"), status=400)
+        raise WinNoteError(str(data.get("error") or "Yjs codec error"), status=400)
     return data
 
 
@@ -127,15 +127,15 @@ def register(ctx) -> None:
             try:
                 result = await asyncio.to_thread(handler, args or {})
                 return _dumps(result)
-            except MercuryNotesError as exc:
+            except WinNoteError as exc:
                 return _dumps({"ok": False, "error": str(exc), "status": exc.status})
             except Exception as exc:
-                logger.exception("mercury-notes tool %s failed", name)
+                logger.exception("win-note tool %s failed", name)
                 return _dumps({"ok": False, "error": str(exc)})
 
         ctx.register_tool(
             name=name,
-            toolset="mercury_notes",
+            toolset="win_note",
             is_async=True,
             schema={
                 "name": name,
@@ -278,7 +278,7 @@ def register(ctx) -> None:
                 tree = get_backend().tree().get("items") or []
                 match = next((it for it in tree if it["id"] == item_id), None)
                 if not match:
-                    raise MercuryNotesError(f"Item {item_id} not found.", status=404)
+                    raise WinNoteError(f"Item {item_id} not found.", status=404)
                 payload["expectedRevision"] = int(match["revision"])
             for py_key, api_key in (
                 ("title", "title"),
@@ -304,7 +304,7 @@ def register(ctx) -> None:
             tree = backend.tree().get("items") or []
             match = next((it for it in tree if it["id"] == page_id), None)
             if not match:
-                raise MercuryNotesError(f"Page {page_id} not found.", status=404)
+                raise WinNoteError(f"Page {page_id} not found.", status=404)
             expected_rev = int(match["revision"])
         res = backend.share_change(
             page_id,
@@ -317,15 +317,15 @@ def register(ctx) -> None:
         return {"ok": True, "share": res}
 
     add(
-        "mercury_notes_tree",
-        "List all notebooks, sections/folders, and pages from your Mercury Notes server with their full paths, tags, and revisions.",
+        "win_note_tree",
+        "List all notebooks, sections/folders, and pages from your Win Note server with their full paths, tags, and revisions.",
         {"include_trash": {"type": "boolean", "description": "Include soft-deleted Trash items (default false)."}},
         [],
         handle_tree,
     )
     add(
-        "mercury_notes_search",
-        "Search Mercury Notes by title, folder path, tags, and optionally full page content.",
+        "win_note_search",
+        "Search Win Note by title, folder path, tags, and optionally full page content.",
         {
             "query": {"type": "string", "description": "Search text (case-insensitive)."},
             "search_content": {"type": "boolean", "description": "Also scan page bodies (slower; default false)."},
@@ -335,18 +335,18 @@ def register(ctx) -> None:
         handle_search,
     )
     add(
-        "mercury_notes_read",
-        "Read a Mercury Notes page: returns Markdown, plain text, comments, and indexed top-level blocks (for targeted rich edits).",
+        "win_note_read",
+        "Read a Win Note page: returns Markdown, plain text, comments, and indexed top-level blocks (for targeted rich edits).",
         {
-            "page_id": {"type": "string", "description": "Page ID from mercury_notes_tree or mercury_notes_search."},
+            "page_id": {"type": "string", "description": "Page ID from win_note_tree or win_note_search."},
             "include_json": {"type": "boolean", "description": "Include raw TipTap JSON document (default false)."},
         },
         ["page_id"],
         handle_read,
     )
     add(
-        "mercury_notes_create",
-        "Create a new notebook, section/folder, or page in Mercury Notes (optionally with initial Markdown content for a page).",
+        "win_note_create",
+        "Create a new notebook, section/folder, or page in Win Note (optionally with initial Markdown content for a page).",
         {
             "kind": {"type": "string", "enum": ["notebook", "section", "page"]},
             "title": {"type": "string", "description": "Title of the new notebook, section, or page."},
@@ -357,8 +357,8 @@ def register(ctx) -> None:
         handle_create,
     )
     add(
-        "mercury_notes_edit",
-        "Perform full rich TipTap/Yjs edits on a Mercury Notes page (live-synced to Mercury Web and Hermes Desktop). "
+        "win_note_edit",
+        "Perform full rich TipTap/Yjs edits on a Win Note page (live-synced to Mercury Web and Hermes Desktop). "
         "Supports append, insert_before, replace_block, delete_blocks, move_blocks, replace_text (with optional marks like bold/italic/highlight/color/link), "
         "table_add_row, table_update_cell, and set_document. Read the page first to see block indices.",
         {
@@ -399,8 +399,8 @@ def register(ctx) -> None:
         handle_edit,
     )
     add(
-        "mercury_notes_update_meta",
-        "Rename, move, tag, pin, color, duplicate, delete, restore, or add a comment to a Mercury Notes item.",
+        "win_note_update_meta",
+        "Rename, move, tag, pin, color, duplicate, delete, restore, or add a comment to a Win Note item.",
         {
             "action": {"type": "string", "enum": ["update", "delete", "restore", "duplicate", "comment"]},
             "id": {"type": "string", "description": "Notebook, section, or page ID."},
@@ -416,8 +416,8 @@ def register(ctx) -> None:
         handle_update_meta,
     )
     add(
-        "mercury_notes_share",
-        "Check, enable, or revoke a read-only share link for a Mercury Notes page.",
+        "win_note_share",
+        "Check, enable, or revoke a read-only share link for a Win Note page.",
         {
             "page_id": {"type": "string"},
             "action": {"type": "string", "enum": ["status", "enable", "revoke"]},

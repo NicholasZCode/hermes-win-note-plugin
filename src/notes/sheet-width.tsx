@@ -1,6 +1,6 @@
 import { useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react';
 
-const KEY = 'mercury-notes.space.sheet';
+const KEY = 'win-note.space.sheet';
 export const SHEET_DEFAULT = 740;
 export const SHEET_MIN = 460;
 

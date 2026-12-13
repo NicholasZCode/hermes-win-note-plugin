@@ -1,4 +1,4 @@
-export const MERCURY_NOTES_CSS = `
+export const WIN_NOTE_CSS = `
 .mn-root {
   display: flex;
   height: 100%;

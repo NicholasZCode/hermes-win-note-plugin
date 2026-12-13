@@ -39,7 +39,7 @@ export class NoteConnection {
     private readonly changed: (state: SyncStatus) => void,
   ) {
     if (typeof indexedDB !== 'undefined') {
-      this.persistence = new IndexeddbPersistence(`hermes-mercury-notes-v1:${pageId}`, this.doc);
+      this.persistence = new IndexeddbPersistence(`hermes-win-note-v1:${pageId}`, this.doc);
     }
   }
 

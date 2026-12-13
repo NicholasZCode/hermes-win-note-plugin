@@ -1,5 +1,5 @@
 /**
- * Schema-exact TipTap + Yjs codec for Mercury Notes agent tools.
+ * Schema-exact TipTap + Yjs codec for Win Note agent tools.
  *
  * Reads a JSON request from stdin and writes a JSON response to stdout:
  *   { "cmd": "decode", "update": "<base64>" }

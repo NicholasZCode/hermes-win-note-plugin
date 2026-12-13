@@ -11,7 +11,7 @@ interface Props {
   onOpenSettings?: () => void;
 }
 
-const PANE_RECENT_HEIGHT_KEY = 'mercury-notes.pane.recent.height.v1';
+const PANE_RECENT_HEIGHT_KEY = 'win-note.pane.recent.height.v1';
 const PANE_RECENT_DEFAULT = 98; // ~3 rows
 
 function readPaneRecentHeight(): number {

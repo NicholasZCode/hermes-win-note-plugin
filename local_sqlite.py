@@ -1,7 +1,7 @@
-"""Zero-config local SQLite storage backend for Mercury Notes.
+"""Zero-config local SQLite storage backend for Win Note.
 
 Stores notebooks, sections, pages, Yjs document state, comments, and attachments
-in $HERMES_HOME/data/mercury-notes/ using Python's built-in sqlite3 + Node's
+in $HERMES_HOME/data/win-note/ using Python's built-in sqlite3 + Node's
 bundled runtime/yjs-codec.mjs for authentic Yjs CRDT state merging.
 """
 
@@ -144,7 +144,7 @@ class LocalSqliteBackend:
         )
         conn.execute(
             "INSERT INTO items (id, parent_id, kind, title, color, pinned, tags_json, revision, created_at, edited_at, deleted_at) "
-            "VALUES (?, ?, 'page', 'Welcome to Mercury Notes', 'gray', 1, '[\"welcome\"]', 1, ?, ?, NULL)",
+            "VALUES (?, ?, 'page', 'Welcome to Win Note', 'gray', 1, '[\"welcome\"]', 1, ?, ?, NULL)",
             (page_id, sec_id, now, now),
         )
         welcome_md = (

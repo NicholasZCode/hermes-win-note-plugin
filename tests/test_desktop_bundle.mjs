@@ -73,7 +73,7 @@ test('desktop/plugin.js loads cleanly and registers route, sidebar nav, side pan
     .replaceAll("'react'", JSON.stringify(reactShim));
 
   const mod = await import(toDataUrl(source));
-  assert.equal(mod.default.id, 'mercury-notes');
+  assert.equal(mod.default.id, 'win-note');
 
   const registered = [];
   let disposedCount = 0;
@@ -90,8 +90,8 @@ test('desktop/plugin.js loads cleanly and registers route, sidebar nav, side pan
 
   const cleanup = mod.default.register(mockCtx);
   assert.equal(registered.length, 4);
-  assert.ok(registered.some(r => r.area === 'routes' && r.data?.path === '/mercury-notes'));
-  assert.ok(registered.some(r => r.area === 'sidebar.nav' && r.data?.path === '/mercury-notes'));
+  assert.ok(registered.some(r => r.area === 'routes' && r.data?.path === '/win-note'));
+  assert.ok(registered.some(r => r.area === 'sidebar.nav' && r.data?.path === '/win-note'));
   assert.ok(registered.some(r => r.area === 'panes' && r.data?.placement === 'right'));
   assert.ok(registered.some(r => r.area === 'palette'));
 

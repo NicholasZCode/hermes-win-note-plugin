@@ -8,9 +8,9 @@ import {
 } from '@hermes/plugin-sdk';
 import { NotesApi } from './api-adapter';
 import { NotesWorkspace } from './notes/NotesWorkspace';
-import { MERCURY_NOTES_CSS } from './styles';
+import { WIN_NOTE_CSS } from './styles';
 
-const STYLE_ID = 'hermes-mercury-notes-styles';
+const STYLE_ID = 'hermes-win-note-styles';
 
 function ensureStyles(): () => void {
   if (typeof document === 'undefined') return () => {};
@@ -21,7 +21,7 @@ function ensureStyles(): () => void {
     document.head.appendChild(el);
   }
   // Always update textContent on reload so new CSS rules take effect immediately.
-  el.textContent = MERCURY_NOTES_CSS;
+  el.textContent = WIN_NOTE_CSS;
   return () => {
     const existing = document.getElementById(STYLE_ID);
     if (existing) existing.remove();
@@ -29,8 +29,8 @@ function ensureStyles(): () => void {
 }
 
 export default {
-  id: 'mercury-notes',
-  name: 'Mercury Notes',
+  id: 'win-note',
+  name: 'Win Note',
   register(ctx: PluginContext) {
     const removeStyles = ensureStyles();
     const api = new NotesApi(ctx);
@@ -41,30 +41,30 @@ export default {
 
       // Option C — Full-page Notes route on the left rail
       ctx.register({
-        id: 'mercury-notes-route',
+        id: 'win-note-route',
         area: ROUTES_AREA,
-        data: { path: '/mercury-notes' },
+        data: { path: '/win-note' },
         render: () => (
           <NotesWorkspace ctx={ctx} api={api} mode="full" selectedPageAtom={selectedPageAtom} />
         ),
       }),
 
       ctx.register({
-        id: 'mercury-notes-nav',
+        id: 'win-note-nav',
         area: SIDEBAR_NAV_AREA,
         order: 35,
         data: {
-          path: '/mercury-notes',
-          label: 'Mercury Notes',
+          path: '/win-note',
+          label: 'Win Note',
           codicon: 'book',
         },
       }),
 
       // Option C — Dockable Side Pane beside Chat
       ctx.register({
-        id: 'mercury-notes-pane',
+        id: 'win-note-pane',
         area: 'panes',
-        title: 'Mercury Notes',
+        title: 'Win Note',
         data: {
           placement: 'right',
           width: '480px',
@@ -76,14 +76,14 @@ export default {
 
       // Command palette shortcut
       ctx.register({
-        id: 'mercury-notes-open-cmd',
+        id: 'win-note-open-cmd',
         area: PALETTE_AREA,
         data: {
-          label: 'Open Mercury Notes',
+          label: 'Open Win Note',
           category: 'Notes',
           run: () => {
             if (typeof document !== 'undefined') {
-              (host ?? ctx.host)?.navigate('/mercury-notes');
+              (host ?? ctx.host)?.navigate('/win-note');
             }
           },
         },

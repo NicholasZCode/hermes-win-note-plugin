@@ -1,7 +1,7 @@
-"""Dashboard / Desktop plugin API proxy for mercury-notes.
+"""Dashboard / Desktop plugin API proxy for win-note.
 
-Mounted by Hermes at /api/plugins/mercury-notes/*.
-Proxies the 9 Mercury Notes HTTP endpoints cleanly so the Desktop renderer
+Mounted by Hermes at /api/plugins/win-note/*.
+Proxies the 9 Win Note HTTP endpoints cleanly so the Desktop renderer
 never handles Mercury credentials or fights cross-origin cookie/CSRF rules.
 """
 
@@ -18,7 +18,7 @@ from fastapi.responses import Response
 
 def _load_mercury_client():
     """Load mercury_client.py from plugin root (core imports plugin_api.py standalone)."""
-    mod_name = "mercury_notes_plugin_client"
+    mod_name = "win_note_plugin_client"
     if mod_name in sys.modules:
         return sys.modules[mod_name]
     path = Path(__file__).resolve().parent.parent / "mercury_client.py"
@@ -36,7 +36,7 @@ def _load_mercury_client():
 
 
 _client_mod = _load_mercury_client()
-MercuryNotesError = _client_mod.MercuryNotesError
+WinNoteError = _client_mod.WinNoteError
 get_backend = _client_mod.get_backend
 get_settings = _client_mod.get_settings
 update_settings = _client_mod.update_settings
@@ -48,7 +48,7 @@ router = APIRouter()
 def _run(fn, *args, **kwargs):
     try:
         return fn(*args, **kwargs)
-    except MercuryNotesError as exc:
+    except WinNoteError as exc:
         raise HTTPException(status_code=exc.status, detail=str(exc)) from exc
 
 
@@ -118,7 +118,7 @@ async def notes_upload_asset(page_id: str, request: Request) -> dict[str, Any]:
     src = result.get("src")
     if isinstance(src, str) and src.startswith("/api/notes/assets/"):
         asset_id = src.removeprefix("/api/notes/assets/")
-        result = {**result, "src": f"/api/plugins/mercury-notes/assets/{asset_id}"}
+        result = {**result, "src": f"/api/plugins/win-note/assets/{asset_id}"}
     return result
 
 

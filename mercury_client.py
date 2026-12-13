@@ -1,4 +1,4 @@
-"""Mercury Notes backend abstraction and RemoteMercuryBackend HTTP client.
+"""Win Note backend abstraction and RemoteMercuryBackend HTTP client.
 
 Uses only Python stdlib (urllib + http.cookiejar) so the plugin requires zero
 extra Python packages. Keeps session cookie + CSRF token strictly in memory
@@ -39,10 +39,14 @@ def _base_hermes_home() -> Path:
 
 def get_data_dir() -> Path:
     """Shared local data directory for settings.json, notes.db, and attachments."""
-    override = os.environ.get("MERCURY_NOTES_DATA_DIR", "").strip()
+    override = os.environ.get("WIN_NOTE_DATA_DIR", "").strip()
     if override:
         return Path(override)
-    return _base_hermes_home() / "data" / "mercury-notes"
+    new_dir = _base_hermes_home() / "data" / "win-note"
+    legacy_dir = _base_hermes_home() / "data" / "mercury-notes"  # pre-rename location
+    if not new_dir.exists() and legacy_dir.exists():
+        return legacy_dir
+    return new_dir
 
 
 def _settings_path() -> Path:
@@ -66,7 +70,7 @@ def _write_settings_file(data: dict[str, Any]) -> None:
     path.write_text(json.dumps(data, indent=2), encoding="utf-8")
 
 
-class MercuryNotesError(Exception):
+class WinNoteError(Exception):
     """Structured upstream error from the Mercury server."""
 
     def __init__(self, message: str, status: int = 502, payload: Any = None):
@@ -150,16 +154,17 @@ def load_config() -> MercuryConfig:
         val = str(saved.get(saved_key) or "").strip()
         if val:
             return val
-        return (os.environ.get(env_name) or dotenv.get(env_name) or default).strip()
+        legacy = env_name.replace("WIN_NOTE_", "MERCURY_NOTES_")  # pre-rename env names
+        return (os.environ.get(env_name) or dotenv.get(env_name) or os.environ.get(legacy) or dotenv.get(legacy) or default).strip()
 
-    base_url = get("MERCURY_NOTES_URL", "remoteUrl").rstrip("/")
-    username = get("MERCURY_NOTES_USERNAME", "remoteUsername")
-    password = get("MERCURY_NOTES_PASSWORD", "remotePassword")
-    api_key = get("MERCURY_NOTES_API_KEY", "remoteApiKey")
-    auth_type = get("MERCURY_NOTES_AUTH_TYPE", "remoteAuthType", "auto").lower()
+    base_url = get("WIN_NOTE_URL", "remoteUrl").rstrip("/")
+    username = get("WIN_NOTE_USERNAME", "remoteUsername")
+    password = get("WIN_NOTE_PASSWORD", "remotePassword")
+    api_key = get("WIN_NOTE_API_KEY", "remoteApiKey")
+    auth_type = get("WIN_NOTE_AUTH_TYPE", "remoteAuthType", "auto").lower()
     if auth_type not in ("auto", "session", "bearer", "basic", "none"):
         auth_type = "auto"
-    timeout_raw = (os.environ.get("MERCURY_NOTES_TIMEOUT") or dotenv.get("MERCURY_NOTES_TIMEOUT") or "20").strip()
+    timeout_raw = (os.environ.get("WIN_NOTE_TIMEOUT") or dotenv.get("WIN_NOTE_TIMEOUT") or "20").strip()
     try:
         timeout_s = max(3.0, min(120.0, float(timeout_raw)))
     except ValueError:
@@ -215,12 +220,12 @@ class RemoteMercuryBackend:
     def _config(self) -> MercuryConfig:
         cfg = self._explicit_config or load_config()
         if not cfg.configured:
-            raise MercuryNotesError(
+            raise WinNoteError(
                 "External connection is not configured yet. Open ⚙ Storage Settings to configure an endpoint or switch to Local SQLite.",
                 status=503,
             )
         if not cfg.base_url.startswith(("https://", "http://")):
-            raise MercuryNotesError("Endpoint URL must start with https:// or http://", status=400)
+            raise WinNoteError("Endpoint URL must start with https:// or http://", status=400)
         return cfg
 
     @staticmethod
@@ -258,17 +263,17 @@ class RemoteMercuryBackend:
                 data = json.loads(raw.decode("utf-8")) if raw else {}
                 token = str(data.get("csrfToken") or "")
                 if not token:
-                    raise MercuryNotesError("Mercury login succeeded without csrfToken.", status=502)
+                    raise WinNoteError("Mercury login succeeded without csrfToken.", status=502)
                 self._csrf_token = token
                 self._active_base_url = cfg.base_url
         except urllib.error.HTTPError as exc:
             detail = self._parse_error_body(exc)
-            raise MercuryNotesError(
+            raise WinNoteError(
                 f"Mercury login failed ({exc.code}): {detail}",
                 status=401 if exc.code in (401, 403) else exc.code,
             ) from exc
         except urllib.error.URLError as exc:
-            raise MercuryNotesError(
+            raise WinNoteError(
                 f"Cannot reach Mercury server at {cfg.base_url}: {exc.reason}",
                 status=502,
             ) from exc
@@ -299,7 +304,7 @@ class RemoteMercuryBackend:
             if auth_mode == "session" and (self._active_base_url != cfg.base_url or not self._csrf_token):
                 self._login(cfg)
 
-            last_exc: MercuryNotesError | None = None
+            last_exc: WinNoteError | None = None
             attempts = 2 if auth_mode == "session" else 1
             for attempt in range(attempts):
                 headers = {"Accept": accept}
@@ -329,7 +334,7 @@ class RemoteMercuryBackend:
                     with self._opener.open(req, timeout=cfg.timeout_s) as resp:
                         raw = resp.read(self.MAX_RESPONSE_BYTES + 1)
                         if len(raw) > self.MAX_RESPONSE_BYTES:
-                            raise MercuryNotesError("Server response exceeded size limit.", status=413)
+                            raise WinNoteError("Server response exceeded size limit.", status=413)
                         resp_headers = {k.lower(): v for k, v in resp.headers.items()}
                         return raw, resp_headers
                 except urllib.error.HTTPError as exc:
@@ -338,15 +343,15 @@ class RemoteMercuryBackend:
                         exc.code == 401 or "forbidden" in detail.lower() or "session" in detail.lower()
                     ):
                         self._login(cfg)
-                        last_exc = MercuryNotesError(detail, status=exc.code)
+                        last_exc = WinNoteError(detail, status=exc.code)
                         continue
-                    raise MercuryNotesError(detail, status=exc.code) from exc
+                    raise WinNoteError(detail, status=exc.code) from exc
                 except urllib.error.URLError as exc:
-                    raise MercuryNotesError(
+                    raise WinNoteError(
                         f"Cannot reach server at {cfg.base_url}: {exc.reason}",
                         status=502,
                     ) from exc
-            raise last_exc or MercuryNotesError("Request failed after re-authentication.", status=502)
+            raise last_exc or WinNoteError("Request failed after re-authentication.", status=502)
 
     def _request_json(
         self,
@@ -370,7 +375,7 @@ class RemoteMercuryBackend:
                 "connected": False,
                 "baseUrl": cfg.base_url,
                 "username": cfg.username,
-                "error": "Set MERCURY_NOTES_URL, MERCURY_NOTES_USERNAME, and MERCURY_NOTES_PASSWORD in $HERMES_HOME/.env.",
+                "error": "Set WIN_NOTE_URL, WIN_NOTE_USERNAME, and WIN_NOTE_PASSWORD in $HERMES_HOME/.env.",
             }
         try:
             tree = self.tree()
@@ -383,7 +388,7 @@ class RemoteMercuryBackend:
                 "username": cfg.username,
                 "itemCount": len(items),
             }
-        except MercuryNotesError as exc:
+        except WinNoteError as exc:
             return {
                 "backend": "remote_mercury",
                 "configured": True,
@@ -434,7 +439,7 @@ class RemoteMercuryBackend:
 
 
 def _load_local_sqlite_cls():
-    mod_name = "mercury_notes_plugin_local_sqlite"
+    mod_name = "win_note_plugin_local_sqlite"
     if mod_name in sys.modules:
         return sys.modules[mod_name].LocalSqliteBackend
     path = Path(__file__).resolve().parent / "local_sqlite.py"
@@ -473,7 +478,7 @@ def get_backend() -> NotesBackend:
         if active == "local_sqlite":
             if _LOCAL_BACKEND is None:
                 cls = _load_local_sqlite_cls()
-                _LOCAL_BACKEND = cls(get_data_dir(), MercuryNotesError)
+                _LOCAL_BACKEND = cls(get_data_dir(), WinNoteError)
             return _LOCAL_BACKEND
         if _REMOTE_BACKEND is None:
             _REMOTE_BACKEND = RemoteMercuryBackend()
@@ -492,7 +497,7 @@ def get_settings() -> dict[str, Any]:
     dotenv = _read_dotenv_fallback()
     mode, active = _resolve_storage_mode()
     cfg = load_config()
-    env_configured = bool(os.environ.get("MERCURY_NOTES_URL") or dotenv.get("MERCURY_NOTES_URL"))
+    env_configured = bool(os.environ.get("WIN_NOTE_URL") or dotenv.get("WIN_NOTE_URL"))
     return {
         "storageMode": mode,
         "activeBackend": active,
@@ -525,7 +530,7 @@ def test_external_connection(payload: dict[str, Any]) -> dict[str, Any]:
     probe = RemoteMercuryBackend(config=probe_cfg)
     st = probe.status()
     if not st.get("connected"):
-        raise MercuryNotesError(str(st.get("error") or "Connection test failed."), status=int(st.get("status") or 400))
+        raise WinNoteError(str(st.get("error") or "Connection test failed."), status=int(st.get("status") or 400))
     return st
 
 
@@ -533,7 +538,7 @@ def update_settings(payload: dict[str, Any]) -> dict[str, Any]:
     saved = _read_settings_file()
     mode = str(payload.get("storageMode") or saved.get("storageMode") or "auto").strip().lower()
     if mode not in ("auto", "local", "remote"):
-        raise MercuryNotesError(f"Invalid storageMode: {mode}", status=400)
+        raise WinNoteError(f"Invalid storageMode: {mode}", status=400)
     saved["storageMode"] = mode
     if "remoteUrl" in payload:
         saved["remoteUrl"] = str(payload["remoteUrl"] or "").strip().rstrip("/")

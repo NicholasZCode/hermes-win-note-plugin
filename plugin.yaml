@@ -1,5 +1,5 @@
-name: mercury-notes
-label: Mercury Notes
+name: win-note
+label: Win Note
 version: "0.1.0"
 manifest_version: 2
 description: >-
@@ -13,32 +13,32 @@ license: MIT
 requires_hermes: ">=0.23.6"
 tags: [desktop, notes, editor, mercury, tiptap, yjs, notebooks, productivity]
 provides_tools:
-  - mercury_notes_tree
-  - mercury_notes_search
-  - mercury_notes_read
-  - mercury_notes_create
-  - mercury_notes_edit
-  - mercury_notes_update_meta
-  - mercury_notes_share
+  - win_note_tree
+  - win_note_search
+  - win_note_read
+  - win_note_create
+  - win_note_edit
+  - win_note_update_meta
+  - win_note_share
 provides_hooks: []
 optional_env:
-  - name: MERCURY_NOTES_URL
+  - name: WIN_NOTE_URL
     description: "Optional external cloud endpoint URL (leave empty to use Local SQLite storage)"
     prompt: "External cloud endpoint URL"
     password: false
-  - name: MERCURY_NOTES_AUTH_TYPE
+  - name: WIN_NOTE_AUTH_TYPE
     description: "Optional external auth method: auto | bearer | session | basic | none"
     prompt: "Auth method (auto, bearer, session, basic, none)"
     password: false
-  - name: MERCURY_NOTES_API_KEY
+  - name: WIN_NOTE_API_KEY
     description: "Optional API key / Bearer token for external cloud endpoints"
     prompt: "API key / Bearer token"
     password: true
-  - name: MERCURY_NOTES_USERNAME
+  - name: WIN_NOTE_USERNAME
     description: "Optional username for Session or HTTP Basic external endpoints"
     prompt: "Username"
     password: false
-  - name: MERCURY_NOTES_PASSWORD
+  - name: WIN_NOTE_PASSWORD
     description: "Optional password for Session or HTTP Basic external endpoints"
     prompt: "Password"
     password: true
