@@ -277,12 +277,16 @@ export const WIN_NOTE_CSS = `
   right: 8px;
   max-height: calc(100vh - 108px);
   z-index: 60;
-  border-radius: 12px;
-  border: 1px solid color-mix(in srgb, var(--primary, var(--ui-accent, currentColor)) 34%, var(--border, rgba(140,160,210,0.28)));
-  background: color-mix(in srgb, var(--popover, var(--card, #060916)) 95%, transparent);
-  backdrop-filter: blur(24px);
-  -webkit-backdrop-filter: blur(24px);
-  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.62);
+  border-radius: var(--portal-sidebar-popover-radius, var(--portal-radius-floating, 10px));
+  border: 1px solid var(--sidebar-edge-border, var(--portal-stroke-edge, var(--sidebar-border, var(--ui-stroke-secondary, rgba(128,128,128,0.22)))));
+  background:
+    linear-gradient(
+      var(--ui-sidebar-surface-background, transparent),
+      var(--ui-sidebar-surface-background, transparent)
+    ),
+    var(--sidebar, var(--dt-sidebar-bg, var(--ui-bg-sidebar, var(--dt-popover, var(--dt-background, #ffffff)))));
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
+  box-shadow: var(--portal-shadow-floating, var(--shadow-md, 0 12px 32px rgba(0, 0, 0, 0.24)));
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -292,13 +296,27 @@ export const WIN_NOTE_CSS = `
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-bottom: 1px solid var(--ui-stroke-secondary, rgba(140,160,210,0.16));
+  border-bottom: 1px solid var(--portal-stroke-divider, var(--sidebar-border, var(--ui-stroke-secondary, rgba(128,128,128,0.16))));
 }
-.mn-picker-search { flex: 1; min-width: 0; }
+.mn-picker-popover .mn-picker-search {
+  flex: 1;
+  min-width: 0;
+  background: var(--portal-sidebar-action, var(--sidebar-accent, var(--ui-bg-quaternary, transparent)));
+  border-color: var(--portal-sidebar-action-rim, var(--sidebar-border, var(--ui-stroke-secondary, rgba(128,128,128,0.22))));
+  border-radius: var(--portal-radius-control, 6px);
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
+}
+.mn-picker-popover .mn-picker-search::placeholder {
+  color: var(--portal-sidebar-label, var(--ui-text-tertiary, inherit));
+  opacity: 1;
+}
+.mn-picker-popover .mn-picker-search:focus {
+  border-color: var(--portal-focus-ring-color, var(--ui-accent, currentColor));
+  background: var(--portal-sidebar-hover, var(--sidebar-accent, transparent));
+}
 .mn-picker-count {
   font-size: 11px;
-  color: var(--ui-text-secondary, inherit);
-  opacity: 0.7;
+  color: var(--portal-sidebar-meta, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
   font-variant-numeric: tabular-nums;
 }
 .mn-picker-list {
@@ -311,6 +329,40 @@ export const WIN_NOTE_CSS = `
   flex-direction: column;
   gap: 2px;
 }
+.mn-picker-popover .mn-tree-kicker {
+  color: var(--portal-sidebar-label, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
+  opacity: 1;
+}
+.mn-picker-popover .mn-section-head:hover {
+  background: var(--portal-sidebar-hover, var(--sidebar-accent, var(--ui-row-hover-background, rgba(128,128,128,0.08))));
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
+}
+.mn-picker-popover .mn-tree-children {
+  border-left-color: var(--portal-stroke-divider, var(--sidebar-border, var(--ui-stroke-secondary, rgba(128,128,128,0.16))));
+}
+.mn-picker-popover .mn-tree-row {
+  border-radius: var(--portal-sidebar-row-radius, var(--portal-radius-control, 6px));
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
+}
+.mn-picker-popover .mn-tree-row:hover {
+  background: var(--portal-sidebar-hover, var(--sidebar-accent, var(--ui-row-hover-background, rgba(128,128,128,0.08))));
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
+}
+.mn-picker-popover .mn-tree-row.mn-active {
+  background: var(--portal-sidebar-row-selected, var(--sidebar-accent, var(--ui-row-active-background, color-mix(in srgb, var(--ui-accent, currentColor) 14%, transparent))));
+  color: var(--portal-sidebar-row-selected-ink, var(--sidebar-accent-foreground, var(--ui-text-primary, inherit)));
+  font-weight: 600;
+}
+.mn-picker-popover .mn-tree-count,
+.mn-picker-popover .mn-tree-caret {
+  color: var(--portal-sidebar-meta, var(--ui-text-tertiary, inherit));
+}
+.mn-picker-popover .mn-recent-grip span {
+  background: var(--portal-stroke-control, var(--sidebar-border, var(--ui-stroke-secondary, rgba(128,128,128,0.22))));
+}
+.mn-picker-popover .mn-recent-grip:hover span {
+  background: var(--portal-text-brand, var(--ui-accent, currentColor));
+}
 .mn-picker-item {
   width: 100%;
   display: flex;
@@ -319,17 +371,20 @@ export const WIN_NOTE_CSS = `
   gap: 2px;
   padding: 7px 10px;
   border: none;
-  border-radius: 7px;
+  border-radius: var(--portal-sidebar-row-radius, var(--portal-radius-control, 6px));
   background: transparent;
-  color: var(--ui-text-primary, inherit);
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
   text-align: left;
   cursor: pointer;
 }
 .mn-picker-item.mn-hi, .mn-picker-item:hover {
-  background: var(--ui-bg-hover, rgba(140,160,210,0.14));
+  background: var(--portal-sidebar-hover, var(--sidebar-accent, var(--ui-row-hover-background, rgba(128,128,128,0.08))));
+  color: var(--portal-sidebar-row-ink, var(--sidebar-foreground, var(--ui-text-primary, inherit)));
 }
 .mn-picker-item.mn-selected {
-  background: color-mix(in srgb, var(--ui-accent, currentColor) 20%, transparent);
+  background: var(--portal-sidebar-row-selected, var(--sidebar-accent, var(--ui-row-active-background, color-mix(in srgb, var(--ui-accent, currentColor) 14%, transparent))));
+  color: var(--portal-sidebar-row-selected-ink, var(--sidebar-accent-foreground, var(--ui-text-primary, inherit)));
+  font-weight: 600;
 }
 .mn-picker-item-title {
   display: inline-flex;
@@ -337,19 +392,17 @@ export const WIN_NOTE_CSS = `
   gap: 6px;
   font-size: 12.5px;
   font-weight: 500;
-  color: var(--ui-text-primary, inherit);
+  color: inherit;
 }
 .mn-picker-item-path {
   font-size: 11px;
-  color: var(--ui-text-secondary, inherit);
-  opacity: 0.72;
+  color: var(--portal-sidebar-meta, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
 }
 .mn-picker-empty {
   padding: 18px;
   text-align: center;
   font-size: 12px;
-  color: var(--ui-text-secondary, inherit);
-  opacity: 0.75;
+  color: var(--portal-sidebar-meta, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
 }
 
 /* ── Main Editor Area & Mercury-style Quiet Action Header ── */
@@ -359,6 +412,21 @@ export const WIN_NOTE_CSS = `
   min-height: 0;
   display: flex;
   flex-direction: column;
+}
+/* Pane mode: leave .mn-pane-bar matching the explorer pane, and paint everything below it
+   opaquely with the active theme's default chat-screen surface so explorer textures do not bleed through. */
+.mn-pane-mode .mn-main {
+  background:
+    linear-gradient(
+      var(--ui-chat-surface-background, transparent),
+      var(--ui-chat-surface-background, transparent)
+    ),
+    linear-gradient(
+      var(--portal-surface-stage, transparent),
+      var(--portal-surface-stage, transparent)
+    ),
+    var(--dt-background, var(--ui-bg-chrome, var(--background, #ffffff)));
+  color: var(--ui-text-primary, var(--dt-foreground, inherit));
 }
 .mn-editor-shell {
   flex: 1;
@@ -384,6 +452,12 @@ export const WIN_NOTE_CSS = `
   background: color-mix(in srgb, var(--card, var(--ui-bg-secondary, #080c1e)) 64%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
+}
+.mn-root.mn-pane-mode[data-surface="space"] .mn-action-bar,
+.mn-root.mn-pane-mode[data-surface="space"] .mn-toolbar-wrap {
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .mn-action-left, .mn-action-right {
   display: flex;
@@ -752,11 +826,15 @@ export const WIN_NOTE_CSS = `
   margin: 4px 0 18px;
   padding: 18px 18px 28px;
   border-radius: 14px;
-  background: color-mix(in srgb, var(--card, #0e1424) 76%, transparent);
-  backdrop-filter: blur(22px) saturate(140%);
-  -webkit-backdrop-filter: blur(22px) saturate(140%);
-  border: 1px solid var(--border, rgba(255, 255, 255, 0.12));
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.36), 0 1px 0 rgba(255, 255, 255, 0.08) inset;
+  background: var(--portal-surface-card, var(--dt-card, var(--ui-bg-card, transparent)));
+  border: 1px solid var(--portal-stroke-hairline, var(--dt-border, var(--ui-stroke-secondary, rgba(140, 160, 210, 0.2))));
+  box-shadow: var(--shadow-sm, 0 2px 10px rgba(0, 0, 0, 0.08));
+}
+.mn-pane-mode .mn-comments-drawer {
+  background: var(--portal-surface-card, var(--dt-card, var(--ui-bg-card, transparent)));
+  border-left-color: var(--portal-stroke-divider, var(--dt-border, var(--ui-stroke-secondary, rgba(140, 160, 210, 0.16))));
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 .mn-pane-mode[data-surface="standard"] .mn-doc {
   padding: 12px 8px 24px;

@@ -67,6 +67,8 @@ export default {
         title: 'Win Note',
         data: {
           placement: 'right',
+          // Always a tab inside the Explorer (files) zone; re-homed every boot.
+          dock: { pane: 'files', pos: 'center', enforce: true },
           width: '480px',
         },
         render: () => (
