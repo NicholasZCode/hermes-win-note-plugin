@@ -2,7 +2,7 @@
   "name": "win-note",
   "label": "Win Note",
   "description": "OneNote-style rich notes synced to your Mercury server",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "icon": "BookOpen",
   "tab": { "hidden": true },
   "api": "plugin_api.py"

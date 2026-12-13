@@ -116,3 +116,11 @@ test('desktop/plugin.js uses Background toggle with empty/full surface states', 
   assert.ok(!source.includes('data-surface="space"'));
   assert.ok(!source.includes('data-surface="standard"'));
 });
+
+test('desktop/plugin.js restores list markers reset by host preflight', () => {
+  const source = readFileSync(resolve('desktop/plugin.js'), 'utf-8');
+
+  assert.ok(source.includes('.mn-rich-content ol { list-style: decimal outside; }'));
+  assert.ok(source.includes('.mn-rich-content ul { list-style: disc outside; }'));
+  assert.ok(source.includes('.mn-rich-content ul[data-type="taskList"] { list-style: none;'));
+});

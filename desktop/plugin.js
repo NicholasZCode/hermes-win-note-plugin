@@ -41877,6 +41877,15 @@ var WIN_NOTE_CSS = `
 .mn-rich-content h2 { font-size: 1.3em; font-weight: 600; margin: 1.1em 0 0.4em; }
 .mn-rich-content h3 { font-size: 1.1em; font-weight: 600; margin: 0.95em 0 0.35em; }
 .mn-rich-content ul, .mn-rich-content ol { padding-left: 1.5em; margin: 0 0 0.8em; }
+/* Hermes Desktop ships Tailwind preflight, which resets ol/ul/menu to list-style:none.
+   Re-declare markers here or numbered/bulleted lists render as plain indented paragraphs. */
+.mn-rich-content ul { list-style: disc outside; }
+.mn-rich-content ol { list-style: decimal outside; }
+.mn-rich-content ul ul { list-style-type: circle; }
+.mn-rich-content ul ul ul { list-style-type: square; }
+.mn-rich-content ol ol { list-style-type: lower-alpha; }
+.mn-rich-content ol ol ol { list-style-type: lower-roman; }
+.mn-rich-content li::marker { color: inherit; }
 .mn-rich-content ul[data-type="taskList"] { list-style: none; padding-left: 0.2em; }
 .mn-rich-content ul[data-type="taskList"] li { display: flex; align-items: flex-start; gap: 9px; }
 .mn-rich-content ul[data-type="taskList"] input[type="checkbox"] { margin-top: 6px; accent-color: var(--ui-accent, currentColor); }
