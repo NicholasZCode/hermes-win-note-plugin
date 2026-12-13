@@ -102,3 +102,17 @@ test('desktop/plugin.js loads cleanly and registers route, sidebar nav, side pan
   cleanup();
   assert.equal(disposedCount, 4);
 });
+
+test('desktop/plugin.js uses Background toggle with empty/full surface states', () => {
+  const bundlePath = resolve('desktop/plugin.js');
+  const source = readFileSync(bundlePath, 'utf-8');
+
+  assert.ok(source.includes('Background: full'));
+  assert.ok(source.includes('Background: empty'));
+  assert.ok(source.includes('data-surface="full"'));
+  assert.ok(source.includes('data-surface="empty"'));
+  assert.ok(!source.includes('✦ Space'));
+  assert.ok(!source.includes('▤ Notepad'));
+  assert.ok(!source.includes('data-surface="space"'));
+  assert.ok(!source.includes('data-surface="standard"'));
+});

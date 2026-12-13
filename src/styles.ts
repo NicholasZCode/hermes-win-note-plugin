@@ -21,7 +21,7 @@ export const WIN_NOTE_CSS = `
   padding: 12px 10px 10px;
   gap: 8px;
 }
-.mn-root[data-surface="space"] .mn-sidebar {
+.mn-root[data-surface="full"] .mn-sidebar {
   background: color-mix(in srgb, var(--card, var(--ui-bg-secondary, #080c1e)) 72%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -447,14 +447,14 @@ export const WIN_NOTE_CSS = `
 .mn-full-mode .mn-action-bar {
   padding-right: 164px;
 }
-.mn-root[data-surface="space"] .mn-action-bar,
-.mn-root[data-surface="space"] .mn-toolbar-wrap {
+.mn-root[data-surface="full"] .mn-action-bar,
+.mn-root[data-surface="full"] .mn-toolbar-wrap {
   background: color-mix(in srgb, var(--card, var(--ui-bg-secondary, #080c1e)) 64%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
-.mn-root.mn-pane-mode[data-surface="space"] .mn-action-bar,
-.mn-root.mn-pane-mode[data-surface="space"] .mn-toolbar-wrap {
+.mn-root.mn-pane-mode[data-surface="full"] .mn-action-bar,
+.mn-root.mn-pane-mode[data-surface="full"] .mn-toolbar-wrap {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -616,7 +616,7 @@ export const WIN_NOTE_CSS = `
 .mn-input:focus { border-color: var(--ui-accent, currentColor); }
 .mn-search { width: 100%; }
 
-/* ── Document Canvas: Space Smoked-Glass Sheet vs. Standard Notepad ── */
+/* ── Document Canvas: Full Background Sheet vs. Empty Background ── */
 .mn-doc-scroll {
   flex: 1;
   overflow-y: auto;
@@ -629,7 +629,7 @@ export const WIN_NOTE_CSS = `
   max-width: 820px;
   margin: 0 auto;
 }
-.mn-root[data-surface="standard"] .mn-doc { max-width: 960px; }
+.mn-root[data-surface="empty"] .mn-doc { max-width: 960px; }
 .mn-doc.mn-space-sheet {
   padding: 32px 40px 58px;
   border-radius: 16px;
@@ -836,7 +836,7 @@ export const WIN_NOTE_CSS = `
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.mn-pane-mode[data-surface="standard"] .mn-doc {
+.mn-pane-mode[data-surface="empty"] .mn-doc {
   padding: 12px 8px 24px;
   background: transparent;
   border: none;

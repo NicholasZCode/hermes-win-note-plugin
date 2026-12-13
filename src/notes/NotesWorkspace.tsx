@@ -25,7 +25,7 @@ interface WorkspaceProps {
 const MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024;
 const EXPANDED_KEY = 'win-note.expanded.v1';
 const SIDEBAR_WIDTH_KEY = 'win-note.sidebar.width';
-const SURFACE_KEY = 'win-note.surface.v1';
+const BACKGROUND_KEY = 'win-note.surface.v1';
 const FORMAT_OPEN_KEY = 'win-note.format.open.v2';
 const SECTION_ORDER_KEY = 'win-note.sections.order.v1';
 const SECTION_OPEN_KEY = 'win-note.sections.open.v1';
@@ -132,11 +132,24 @@ function readSidebarWidth(): number {
   }
 }
 
-function readSurface(): 'space' | 'standard' {
+type BackgroundState = 'empty' | 'full';
+
+function normalizeBackground(raw: string | null | undefined): BackgroundState {
+  if (raw === 'empty' || raw === 'standard' || raw === 'notepad') return 'empty';
+  if (raw === 'full' || raw === 'space') return 'full';
+  return 'full';
+}
+
+function readBackground(): BackgroundState {
   try {
-    return localStorage.getItem(SURFACE_KEY) === 'standard' ? 'standard' : 'space';
+    const raw = localStorage.getItem(BACKGROUND_KEY);
+    const normalized = normalizeBackground(raw);
+    if (raw !== null && raw !== normalized) {
+      localStorage.setItem(BACKGROUND_KEY, normalized);
+    }
+    return normalized;
   } catch {
-    return 'space';
+    return 'full';
   }
 }
 
@@ -208,7 +221,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
     | null
   >(null);
   const [modalValue, setModalValue] = useState('');
-  const [surface, setSurface] = useState<'space' | 'standard'>(readSurface);
+  const [background, setBackground] = useState<BackgroundState>(readBackground);
   const [creating, setCreating] = useState<{ kind: NoteKind; parentId: string | null } | null>(null);
   const [newTitle, setNewTitle] = useState('');
   const [dragId, setDragId] = useState<string | null>(null);
@@ -330,11 +343,11 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
     });
   }, []);
 
-  const toggleSurface = () => {
-    setSurface(prev => {
-      const next = prev === 'space' ? 'standard' : 'space';
+  const toggleBackground = () => {
+    setBackground(prev => {
+      const next: BackgroundState = prev === 'full' ? 'empty' : 'full';
       try {
-        localStorage.setItem(SURFACE_KEY, next);
+        localStorage.setItem(BACKGROUND_KEY, next);
       } catch {
         // ignore
       }
@@ -827,7 +840,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
 
   if (!loading && error && items.length === 0) {
     return (
-      <div className="mn-root mn-empty-state" data-surface={surface}>
+      <div className="mn-root mn-empty-state" data-surface={background}>
         <h3>Win Note — Connection Setup</h3>
         <p className="mn-error-text">{error}</p>
         {statusInfo && !statusInfo.configured && (
@@ -862,7 +875,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
   return (
     <div
       className={`mn-root${mode === 'pane' ? ' mn-pane-mode' : ' mn-full-mode'}`}
-      data-surface={surface}
+      data-surface={background}
     >
       {mode === 'full' ? (
         !focusMode && (
@@ -1227,10 +1240,10 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
             page={selectedPage}
             allItems={visibleItems}
             mode={mode}
-            surface={surface}
+            background={background}
             focusMode={focusMode}
             onToggleFocus={() => setFocusMode(f => !f)}
-            onToggleSurface={toggleSurface}
+            onToggleBackground={toggleBackground}
             onTreeChanged={refreshTree}
             onModeToggle={toggleMode}
           />
@@ -1365,10 +1378,10 @@ interface PageSurfaceProps {
   page: NoteItem;
   allItems: NoteItem[];
   mode: 'full' | 'pane';
-  surface: 'space' | 'standard';
+  background: BackgroundState;
   focusMode: boolean;
   onToggleFocus: () => void;
-  onToggleSurface: () => void;
+  onToggleBackground: () => void;
   onTreeChanged: () => Promise<boolean>;
   onModeToggle: () => void;
 }
@@ -1410,10 +1423,10 @@ function ConnectedEditor({
   page,
   allItems,
   mode,
-  surface,
+  background,
   focusMode,
   onToggleFocus,
-  onToggleSurface,
+  onToggleBackground,
   connection,
   sync,
   onTreeChanged,
@@ -1632,8 +1645,8 @@ function ConnectedEditor({
 
   const words = editor ? editor.getText().trim().split(/\s+/).filter(Boolean).length : 0;
   const crumbs = itemPath(allItems, page.parentId);
-  const isSpaceSheet = surface === 'space';
-  const showSheetEdges = isSpaceSheet && mode === 'full';
+  const isFullBackground = background === 'full';
+  const showSheetEdges = isFullBackground && mode === 'full';
 
   return (
     <div className="mn-editor-shell">
@@ -1706,11 +1719,17 @@ function ConnectedEditor({
           )}
           <button
             type="button"
-            className="mn-action-btn"
-            title={surface === 'space' ? 'Switch to Standard Notepad mode' : 'Switch to Mercury Space Glass mode'}
-            onClick={onToggleSurface}
+            className={`mn-action-btn${isFullBackground ? ' mn-active' : ''}`}
+            aria-pressed={isFullBackground}
+            aria-label={isFullBackground ? 'Background: full' : 'Background: empty'}
+            title={
+              isFullBackground
+                ? 'Background: full (click to switch to empty)'
+                : 'Background: empty (click to switch to full)'
+            }
+            onClick={onToggleBackground}
           >
-            {surface === 'space' ? '✦ Space' : '▤ Notepad'}
+            Background
           </button>
           <button
             type="button"
@@ -1744,7 +1763,7 @@ function ConnectedEditor({
       <div className="mn-doc-body-row">
         <div className="mn-doc-scroll">
           <article
-            className={`mn-doc${isSpaceSheet ? ' mn-space-sheet' : ''}`}
+            className={`mn-doc${isFullBackground ? ' mn-space-sheet' : ''}`}
             data-resizing={showSheetEdges && sheet.resizing ? 'true' : undefined}
             style={showSheetEdges ? { maxWidth: `${sheet.width}px` } : undefined}
           >

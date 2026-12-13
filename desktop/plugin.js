@@ -39467,7 +39467,7 @@ import { Fragment as Fragment6, jsx as jsx6, jsxs as jsxs5 } from "react/jsx-run
 var MAX_ATTACHMENT_BYTES = 16 * 1024 * 1024;
 var EXPANDED_KEY = "win-note.expanded.v1";
 var SIDEBAR_WIDTH_KEY = "win-note.sidebar.width";
-var SURFACE_KEY = "win-note.surface.v1";
+var BACKGROUND_KEY = "win-note.surface.v1";
 var FORMAT_OPEN_KEY = "win-note.format.open.v2";
 var SECTION_ORDER_KEY = "win-note.sections.order.v1";
 var SECTION_OPEN_KEY = "win-note.sections.open.v1";
@@ -39556,11 +39556,21 @@ function readSidebarWidth() {
     return SIDEBAR_DEFAULT;
   }
 }
-function readSurface() {
+function normalizeBackground(raw) {
+  if (raw === "empty" || raw === "standard" || raw === "notepad") return "empty";
+  if (raw === "full" || raw === "space") return "full";
+  return "full";
+}
+function readBackground() {
   try {
-    return localStorage.getItem(SURFACE_KEY) === "standard" ? "standard" : "space";
+    const raw = localStorage.getItem(BACKGROUND_KEY);
+    const normalized = normalizeBackground(raw);
+    if (raw !== null && raw !== normalized) {
+      localStorage.setItem(BACKGROUND_KEY, normalized);
+    }
+    return normalized;
   } catch {
-    return "space";
+    return "full";
   }
 }
 function readFormatOpen() {
@@ -39612,7 +39622,7 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
   const [rowMenu, setRowMenu] = useState6(null);
   const [modal, setModal] = useState6(null);
   const [modalValue, setModalValue] = useState6("");
-  const [surface, setSurface] = useState6(readSurface);
+  const [background, setBackground] = useState6(readBackground);
   const [creating, setCreating] = useState6(null);
   const [newTitle, setNewTitle] = useState6("");
   const [dragId, setDragId] = useState6(null);
@@ -39721,11 +39731,11 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
       return next;
     });
   }, []);
-  const toggleSurface = () => {
-    setSurface((prev) => {
-      const next = prev === "space" ? "standard" : "space";
+  const toggleBackground = () => {
+    setBackground((prev) => {
+      const next = prev === "full" ? "empty" : "full";
       try {
-        localStorage.setItem(SURFACE_KEY, next);
+        localStorage.setItem(BACKGROUND_KEY, next);
       } catch {
       }
       return next;
@@ -40172,7 +40182,7 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
     }
   };
   if (!loading && error && items.length === 0) {
-    return /* @__PURE__ */ jsxs5("div", { className: "mn-root mn-empty-state", "data-surface": surface, children: [
+    return /* @__PURE__ */ jsxs5("div", { className: "mn-root mn-empty-state", "data-surface": background, children: [
       /* @__PURE__ */ jsx6("h3", { children: "Win Note \u2014 Connection Setup" }),
       /* @__PURE__ */ jsx6("p", { className: "mn-error-text", children: error }),
       statusInfo && !statusInfo.configured && /* @__PURE__ */ jsxs5("div", { className: "mn-setup-box", children: [
@@ -40207,7 +40217,7 @@ WIN_NOTE_PASSWORD=your-password` })
     "div",
     {
       className: `mn-root${mode === "pane" ? " mn-pane-mode" : " mn-full-mode"}`,
-      "data-surface": surface,
+      "data-surface": background,
       children: [
         mode === "full" ? !focusMode && /* @__PURE__ */ jsxs5("aside", { className: "mn-sidebar", style: { width: `${sidebarWidth}px` }, "aria-label": "Notebooks", children: [
           /* @__PURE__ */ jsxs5("div", { className: "mn-sidebar-head", children: [
@@ -40537,10 +40547,10 @@ WIN_NOTE_PASSWORD=your-password` })
             page: selectedPage,
             allItems: visibleItems,
             mode,
-            surface,
+            background,
             focusMode,
             onToggleFocus: () => setFocusMode((f) => !f),
-            onToggleSurface: toggleSurface,
+            onToggleBackground: toggleBackground,
             onTreeChanged: refreshTree,
             onModeToggle: toggleMode
           },
@@ -40673,10 +40683,10 @@ function ConnectedEditor({
   page,
   allItems,
   mode,
-  surface,
+  background,
   focusMode,
   onToggleFocus,
-  onToggleSurface,
+  onToggleBackground,
   connection,
   sync,
   onTreeChanged,
@@ -40867,8 +40877,8 @@ ${excerpt.slice(0, 8e3)}`;
   };
   const words = editor ? editor.getText().trim().split(/\s+/).filter(Boolean).length : 0;
   const crumbs = itemPath(allItems, page.parentId);
-  const isSpaceSheet = surface === "space";
-  const showSheetEdges = isSpaceSheet && mode === "full";
+  const isFullBackground = background === "full";
+  const showSheetEdges = isFullBackground && mode === "full";
   return /* @__PURE__ */ jsxs5("div", { className: "mn-editor-shell", children: [
     /* @__PURE__ */ jsxs5("header", { className: "mn-action-bar", children: [
       /* @__PURE__ */ jsxs5("div", { className: "mn-action-left", children: [
@@ -40955,10 +40965,12 @@ ${markdown(editor.getJSON())}`),
           "button",
           {
             type: "button",
-            className: "mn-action-btn",
-            title: surface === "space" ? "Switch to Standard Notepad mode" : "Switch to Mercury Space Glass mode",
-            onClick: onToggleSurface,
-            children: surface === "space" ? "\u2726 Space" : "\u25A4 Notepad"
+            className: `mn-action-btn${isFullBackground ? " mn-active" : ""}`,
+            "aria-pressed": isFullBackground,
+            "aria-label": isFullBackground ? "Background: full" : "Background: empty",
+            title: isFullBackground ? "Background: full (click to switch to empty)" : "Background: empty (click to switch to full)",
+            onClick: onToggleBackground,
+            children: "Background"
           }
         ),
         /* @__PURE__ */ jsx6(
@@ -40994,7 +41006,7 @@ ${markdown(editor.getJSON())}`),
       /* @__PURE__ */ jsx6("div", { className: "mn-doc-scroll", children: /* @__PURE__ */ jsxs5(
         "article",
         {
-          className: `mn-doc${isSpaceSheet ? " mn-space-sheet" : ""}`,
+          className: `mn-doc${isFullBackground ? " mn-space-sheet" : ""}`,
           "data-resizing": showSheetEdges && sheet.resizing ? "true" : void 0,
           style: showSheetEdges ? { maxWidth: `${sheet.width}px` } : void 0,
           children: [
@@ -41141,7 +41153,7 @@ var WIN_NOTE_CSS = `
   padding: 12px 10px 10px;
   gap: 8px;
 }
-.mn-root[data-surface="space"] .mn-sidebar {
+.mn-root[data-surface="full"] .mn-sidebar {
   background: color-mix(in srgb, var(--card, var(--ui-bg-secondary, #080c1e)) 72%, transparent);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
@@ -41567,14 +41579,14 @@ var WIN_NOTE_CSS = `
 .mn-full-mode .mn-action-bar {
   padding-right: 164px;
 }
-.mn-root[data-surface="space"] .mn-action-bar,
-.mn-root[data-surface="space"] .mn-toolbar-wrap {
+.mn-root[data-surface="full"] .mn-action-bar,
+.mn-root[data-surface="full"] .mn-toolbar-wrap {
   background: color-mix(in srgb, var(--card, var(--ui-bg-secondary, #080c1e)) 64%, transparent);
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
 }
-.mn-root.mn-pane-mode[data-surface="space"] .mn-action-bar,
-.mn-root.mn-pane-mode[data-surface="space"] .mn-toolbar-wrap {
+.mn-root.mn-pane-mode[data-surface="full"] .mn-action-bar,
+.mn-root.mn-pane-mode[data-surface="full"] .mn-toolbar-wrap {
   background: transparent;
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
@@ -41736,7 +41748,7 @@ var WIN_NOTE_CSS = `
 .mn-input:focus { border-color: var(--ui-accent, currentColor); }
 .mn-search { width: 100%; }
 
-/* \u2500\u2500 Document Canvas: Space Smoked-Glass Sheet vs. Standard Notepad \u2500\u2500 */
+/* \u2500\u2500 Document Canvas: Full Background Sheet vs. Empty Background \u2500\u2500 */
 .mn-doc-scroll {
   flex: 1;
   overflow-y: auto;
@@ -41749,7 +41761,7 @@ var WIN_NOTE_CSS = `
   max-width: 820px;
   margin: 0 auto;
 }
-.mn-root[data-surface="standard"] .mn-doc { max-width: 960px; }
+.mn-root[data-surface="empty"] .mn-doc { max-width: 960px; }
 .mn-doc.mn-space-sheet {
   padding: 32px 40px 58px;
   border-radius: 16px;
@@ -41956,7 +41968,7 @@ var WIN_NOTE_CSS = `
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
-.mn-pane-mode[data-surface="standard"] .mn-doc {
+.mn-pane-mode[data-surface="empty"] .mn-doc {
   padding: 12px 8px 24px;
   background: transparent;
   border: none;
