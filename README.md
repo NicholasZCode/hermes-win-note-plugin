@@ -46,6 +46,6 @@ Then toggle **Win Note** **ON** in Hermes Desktop (**Hermes Market → Plugins**
 ```bash
 npm install
 npm run check
-python3 tests/test_mercury_client.py -v
+python3 tests/test_win_note_client.py -v
 python3 tests/test_local_sqlite.py -v
 ```

@@ -1,4 +1,4 @@
-"""Unit tests for RemoteMercuryBackend (login, CSRF, 401 re-auth, tree, sync, assets)."""
+"""Unit tests for RemoteNotesBackend (login, CSRF, 401 re-auth, tree, sync, assets)."""
 
 from __future__ import annotations
 
@@ -12,10 +12,10 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
-from mercury_client import MercuryConfig, WinNoteError, RemoteMercuryBackend  # noqa: E402
+from win_note_client import RemoteConfig, RemoteNotesBackend, WinNoteError  # noqa: E402
 
 
-class _MockMercuryState:
+class _MockNotesServerState:
     def __init__(self):
         self.login_count = 0
         self.valid_cookie = ""
@@ -27,7 +27,7 @@ class _MockMercuryState:
         ]
 
 
-def _make_handler(state: _MockMercuryState):
+def _make_handler(state: _MockNotesServerState):
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, format, *args):
             pass
@@ -53,7 +53,7 @@ def _make_handler(state: _MockMercuryState):
                 self._send_json(401, {"error": "Session changed"})
                 return False
             cookie = self.headers.get("Cookie", "")
-            if f"mercury_session={state.valid_cookie}" not in cookie:
+            if f"notes_session={state.valid_cookie}" not in cookie:
                 self._send_json(401, {"error": "Unauthorized"})
                 return False
             if require_csrf and self.headers.get("X-CSRF-Token") != state.valid_csrf:
@@ -79,7 +79,7 @@ def _make_handler(state: _MockMercuryState):
                     self._send_json(
                         200,
                         {"csrfToken": state.valid_csrf},
-                        {"Set-Cookie": f"mercury_session={state.valid_cookie}; Path=/; HttpOnly"},
+                        {"Set-Cookie": f"notes_session={state.valid_cookie}; Path=/; HttpOnly"},
                     )
                 else:
                     self._send_json(401, {"error": "Invalid credentials"})
@@ -121,10 +121,10 @@ def _make_handler(state: _MockMercuryState):
     return Handler
 
 
-class MercuryClientTests(unittest.TestCase):
+class WinNoteClientTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.state = _MockMercuryState()
+        cls.state = _MockNotesServerState()
         cls.server = HTTPServer(("127.0.0.1", 0), _make_handler(cls.state))
         cls.port = cls.server.server_address[1]
         cls.thread = threading.Thread(target=cls.server.serve_forever, daemon=True)
@@ -135,9 +135,9 @@ class MercuryClientTests(unittest.TestCase):
         cls.server.shutdown()
         cls.server.server_close()
 
-    def _client(self, password: str = "secret") -> RemoteMercuryBackend:
-        return RemoteMercuryBackend(
-            MercuryConfig(base_url=f"http://127.0.0.1:{self.port}", username="nick", password=password)
+    def _client(self, password: str = "secret") -> RemoteNotesBackend:
+        return RemoteNotesBackend(
+            RemoteConfig(base_url=f"http://127.0.0.1:{self.port}", username="nick", password=password)
         )
 
     def test_login_tree_mutate_sync_and_asset(self):
@@ -176,14 +176,14 @@ class MercuryClientTests(unittest.TestCase):
 
     def test_bearer_token_and_basic_auth_modes(self):
         before_logins = self.state.login_count
-        bearer_client = RemoteMercuryBackend(
-            MercuryConfig(base_url=f"http://127.0.0.1:{self.port}/api/notes", api_key="test-api-key-123", auth_type="bearer")
+        bearer_client = RemoteNotesBackend(
+            RemoteConfig(base_url=f"http://127.0.0.1:{self.port}/api/notes", api_key="test-api-key-123", auth_type="bearer")
         )
         self.assertEqual(len(bearer_client.tree()["items"]), 2)
         self.assertEqual(self.state.login_count, before_logins)
 
-        basic_client = RemoteMercuryBackend(
-            MercuryConfig(base_url=f"http://127.0.0.1:{self.port}", username="nick", password="secret", auth_type="basic")
+        basic_client = RemoteNotesBackend(
+            RemoteConfig(base_url=f"http://127.0.0.1:{self.port}", username="nick", password="secret", auth_type="basic")
         )
         self.assertEqual(len(basic_client.tree()["items"]), 2)
         self.assertEqual(self.state.login_count, before_logins)

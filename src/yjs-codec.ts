@@ -472,7 +472,7 @@ function runEdit(updateB64: string, op: Record<string, unknown>) {
     throw new Error(`Unsupported edit action: ${action}`);
   }
 
-  // Validate against Mercury's exact TipTap ProseMirror schema!
+  // Validate against Win Note's exact TipTap ProseMirror schema!
   const nextDocJson: JSONContent = { type: 'doc', content: nextBlocks };
   const pmDoc = PMNode.fromJSON(notesSchema, nextDocJson);
   pmDoc.check();

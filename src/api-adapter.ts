@@ -32,7 +32,7 @@ export type ExternalAuthType = 'auto' | 'bearer' | 'session' | 'basic' | 'none';
 
 export interface StorageSettings {
   storageMode: 'auto' | 'local' | 'remote';
-  activeBackend: 'local_sqlite' | 'remote_mercury';
+  activeBackend: 'local_sqlite' | 'remote_api';
   localDataDir: string;
   remoteUrl: string;
   remoteAuthType: ExternalAuthType;

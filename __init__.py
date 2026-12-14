@@ -1,7 +1,7 @@
 """Win Note plugin for Hermes Agent.
 
 Registers native Hermes tools so any chat can read, search, create, organize,
-and perform full rich TipTap/Yjs edits on notes stored on your Mercury server.
+and perform full rich TipTap/Yjs edits on notes stored in Win Note (local SQLite or remote server).
 """
 
 from __future__ import annotations
@@ -14,7 +14,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
-from .mercury_client import WinNoteError, get_backend
+from .win_note_client import WinNoteError, get_backend
 
 logger = logging.getLogger(__name__)
 
@@ -358,7 +358,7 @@ def register(ctx) -> None:
     )
     add(
         "win_note_edit",
-        "Perform full rich TipTap/Yjs edits on a Win Note page (live-synced to Mercury Web and Hermes Desktop). "
+        "Perform full rich TipTap/Yjs edits on a Win Note page (live-synced across Hermes Desktop and remote clients). "
         "Supports append, insert_before, replace_block, delete_blocks, move_blocks, replace_text (with optional marks like bold/italic/highlight/color/link), "
         "table_add_row, table_update_cell, and set_document. Read the page first to see block indices.",
         {

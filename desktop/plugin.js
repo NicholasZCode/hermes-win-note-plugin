@@ -40191,7 +40191,7 @@ function NotesWorkspace({ ctx, api, mode, selectedPageAtom }) {
           /* @__PURE__ */ jsx6("code", { children: ".env" }),
           " file, then restart the gateway:"
         ] }),
-        /* @__PURE__ */ jsx6("pre", { children: `WIN_NOTE_URL=https://your-mercury-host
+        /* @__PURE__ */ jsx6("pre", { children: `WIN_NOTE_URL=https://your-notes-server
 WIN_NOTE_USERNAME=your-username
 WIN_NOTE_PASSWORD=your-password` })
       ] }),
@@ -40555,7 +40555,7 @@ WIN_NOTE_PASSWORD=your-password` })
             onModeToggle: toggleMode
           },
           selectedPage.id
-        ) : /* @__PURE__ */ jsx6("div", { className: "mn-empty-state", children: /* @__PURE__ */ jsx6("p", { className: "mn-muted", children: loading ? "Connecting to Mercury\u2026" : "Select a page to start writing." }) }) }),
+        ) : /* @__PURE__ */ jsx6("div", { className: "mn-empty-state", children: /* @__PURE__ */ jsx6("p", { className: "mn-muted", children: loading ? "Connecting to Win Note\u2026" : "Select a page to start writing." }) }) }),
         rowMenu && /* @__PURE__ */ jsx6(
           RowContextMenu,
           {
@@ -40862,7 +40862,7 @@ function ConnectedEditor({
     const sel = editor.state.selection;
     const excerpt = sel.empty ? markdown(editor.getJSON()).trim() : editor.state.doc.textBetween(sel.from, sel.to, "\n");
     const breadcrumb = pathLabel(allItems, page.id);
-    const payload = `[Mercury Note: ${breadcrumb} (id: ${page.id})]
+    const payload = `[Win Note: ${breadcrumb} (id: ${page.id})]
 
 ${excerpt.slice(0, 8e3)}`;
     if (ctx.os?.writeClipboard) {
@@ -41142,7 +41142,7 @@ var WIN_NOTE_CSS = `
 }
 .mn-pane-mode { flex-direction: column; }
 
-/* \u2500\u2500 Resizable Mercury-styled Sidebar \u2500\u2500 */
+/* \u2500\u2500 Resizable Notes Sidebar \u2500\u2500 */
 .mn-sidebar {
   position: relative;
   flex-shrink: 0;
@@ -41537,7 +41537,7 @@ var WIN_NOTE_CSS = `
   color: var(--portal-sidebar-meta, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
 }
 
-/* \u2500\u2500 Main Editor Area & Mercury-style Quiet Action Header \u2500\u2500 */
+/* \u2500\u2500 Main Editor Area & Quiet Action Header \u2500\u2500 */
 .mn-main {
   flex: 1;
   min-width: 0;
@@ -41630,7 +41630,7 @@ var WIN_NOTE_CSS = `
   background: color-mix(in srgb, var(--ui-accent, currentColor) 28%, transparent);
 }
 
-/* \u2500\u2500 Mercury-style Collapsible SVG Format Bar \u2500\u2500 */
+/* \u2500\u2500 Collapsible SVG Format Bar \u2500\u2500 */
 .mn-toolbar-wrap {
   position: relative;
   border-bottom: 1px solid var(--ui-stroke-secondary, rgba(140,160,210,0.15));
@@ -41806,7 +41806,7 @@ var WIN_NOTE_CSS = `
   box-shadow: 0 0 12px color-mix(in srgb, var(--ui-accent, currentColor) 75%, transparent);
 }
 
-/* \u2500\u2500 Mercury Typography \u2500\u2500 */
+/* \u2500\u2500 Notes Typography \u2500\u2500 */
 .mn-crumb {
   font-size: 12.5px;
   letter-spacing: 0.02em;

@@ -2,7 +2,7 @@
 
 Mounted by Hermes at /api/plugins/win-note/*.
 Proxies the 9 Win Note HTTP endpoints cleanly so the Desktop renderer
-never handles Mercury credentials or fights cross-origin cookie/CSRF rules.
+never handles remote server credentials or fights cross-origin cookie/CSRF rules.
 """
 
 from __future__ import annotations
@@ -16,15 +16,15 @@ from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
 
-def _load_mercury_client():
-    """Load mercury_client.py from plugin root (core imports plugin_api.py standalone)."""
+def _load_win_note_client():
+    """Load win_note_client.py from plugin root (core imports plugin_api.py standalone)."""
     mod_name = "win_note_plugin_client"
     if mod_name in sys.modules:
         return sys.modules[mod_name]
-    path = Path(__file__).resolve().parent.parent / "mercury_client.py"
+    path = Path(__file__).resolve().parent.parent / "win_note_client.py"
     spec = importlib.util.spec_from_file_location(mod_name, path)
     if spec is None or spec.loader is None:
-        raise ImportError(f"cannot load mercury_client.py from {path}")
+        raise ImportError(f"cannot load win_note_client.py from {path}")
     module = importlib.util.module_from_spec(spec)
     sys.modules[mod_name] = module
     try:
@@ -35,7 +35,7 @@ def _load_mercury_client():
     return module
 
 
-_client_mod = _load_mercury_client()
+_client_mod = _load_win_note_client()
 WinNoteError = _client_mod.WinNoteError
 get_backend = _client_mod.get_backend
 get_settings = _client_mod.get_settings

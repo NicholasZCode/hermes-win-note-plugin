@@ -564,7 +564,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
       return;
     }
 
-    // Reorder before/after target (and reparent on Mercury VPS if parent differs)
+    // Reorder before/after target (and reparent on the backend if parent differs)
     if (!canReorderBeside(dragged, target)) return;
     const destParentId = target.parentId;
     const siblings = visibleItems.filter(it => it.parentId === destParentId).map(it => it.id);
@@ -846,7 +846,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
         {statusInfo && !statusInfo.configured && (
           <div className="mn-setup-box">
             <p>Add these 3 entries to your Hermes <code>.env</code> file, then restart the gateway:</p>
-            <pre>{`WIN_NOTE_URL=https://your-mercury-host\nWIN_NOTE_USERNAME=your-username\nWIN_NOTE_PASSWORD=your-password`}</pre>
+            <pre>{`WIN_NOTE_URL=https://your-notes-server\nWIN_NOTE_USERNAME=your-username\nWIN_NOTE_PASSWORD=your-password`}</pre>
           </div>
         )}
         <div style={{ display: 'flex', gap: '8px' }}>
@@ -1249,7 +1249,7 @@ export function NotesWorkspace({ ctx, api, mode, selectedPageAtom }: WorkspacePr
           />
         ) : (
           <div className="mn-empty-state">
-            <p className="mn-muted">{loading ? 'Connecting to Mercury…' : 'Select a page to start writing.'}</p>
+            <p className="mn-muted">{loading ? 'Connecting to Win Note…' : 'Select a page to start writing.'}</p>
           </div>
         )}
       </main>
@@ -1629,7 +1629,7 @@ function ConnectedEditor({
       ? markdown(editor.getJSON()).trim()
       : editor.state.doc.textBetween(sel.from, sel.to, '\n');
     const breadcrumb = pathLabel(allItems, page.id);
-    const payload = `[Mercury Note: ${breadcrumb} (id: ${page.id})]\n\n${excerpt.slice(0, 8000)}`;
+    const payload = `[Win Note: ${breadcrumb} (id: ${page.id})]\n\n${excerpt.slice(0, 8000)}`;
     if (ctx.os?.writeClipboard) {
       await ctx.os.writeClipboard(payload);
     } else if (typeof navigator !== 'undefined' && navigator.clipboard) {

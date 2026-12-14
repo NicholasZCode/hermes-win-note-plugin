@@ -10,7 +10,7 @@ export const WIN_NOTE_CSS = `
 }
 .mn-pane-mode { flex-direction: column; }
 
-/* ── Resizable Mercury-styled Sidebar ── */
+/* ── Resizable Notes Sidebar ── */
 .mn-sidebar {
   position: relative;
   flex-shrink: 0;
@@ -405,7 +405,7 @@ export const WIN_NOTE_CSS = `
   color: var(--portal-sidebar-meta, var(--ui-text-tertiary, var(--ui-text-secondary, inherit)));
 }
 
-/* ── Main Editor Area & Mercury-style Quiet Action Header ── */
+/* ── Main Editor Area & Quiet Action Header ── */
 .mn-main {
   flex: 1;
   min-width: 0;
@@ -498,7 +498,7 @@ export const WIN_NOTE_CSS = `
   background: color-mix(in srgb, var(--ui-accent, currentColor) 28%, transparent);
 }
 
-/* ── Mercury-style Collapsible SVG Format Bar ── */
+/* ── Collapsible SVG Format Bar ── */
 .mn-toolbar-wrap {
   position: relative;
   border-bottom: 1px solid var(--ui-stroke-secondary, rgba(140,160,210,0.15));
@@ -674,7 +674,7 @@ export const WIN_NOTE_CSS = `
   box-shadow: 0 0 12px color-mix(in srgb, var(--ui-accent, currentColor) 75%, transparent);
 }
 
-/* ── Mercury Typography ── */
+/* ── Notes Typography ── */
 .mn-crumb {
   font-size: 12.5px;
   letter-spacing: 0.02em;

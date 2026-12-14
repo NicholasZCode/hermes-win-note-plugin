@@ -13,14 +13,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-import mercury_client
+import win_note_client
 from local_sqlite import LocalSqliteBackend, _run_yjs_codec
 
 
 class LocalSqliteBackendTests(unittest.TestCase):
     def test_seed_crud_sync_comments_assets_and_trash(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
-            backend = LocalSqliteBackend(Path(tmp), mercury_client.WinNoteError)
+            backend = LocalSqliteBackend(Path(tmp), win_note_client.WinNoteError)
             st = backend.status()
             self.assertEqual(st["backend"], "local_sqlite")
             self.assertTrue(st["connected"])
@@ -77,8 +77,8 @@ class LocalSqliteBackendTests(unittest.TestCase):
             old_dir = os.environ.get("WIN_NOTE_DATA_DIR")
             os.environ["WIN_NOTE_DATA_DIR"] = tmp
             try:
-                mercury_client.reset_backends()
-                res = mercury_client.update_settings({"storageMode": "local"})
+                win_note_client.reset_backends()
+                res = win_note_client.update_settings({"storageMode": "local"})
                 self.assertEqual(res["settings"]["storageMode"], "local")
                 self.assertEqual(res["settings"]["activeBackend"], "local_sqlite")
                 self.assertEqual(res["status"]["backend"], "local_sqlite")
@@ -88,7 +88,7 @@ class LocalSqliteBackendTests(unittest.TestCase):
                     os.environ.pop("WIN_NOTE_DATA_DIR", None)
                 else:
                     os.environ["WIN_NOTE_DATA_DIR"] = old_dir
-                mercury_client.reset_backends()
+                win_note_client.reset_backends()
 
 
 if __name__ == "__main__":

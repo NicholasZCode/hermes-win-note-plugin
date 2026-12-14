@@ -1,4 +1,4 @@
-"""Win Note backend abstraction and RemoteMercuryBackend HTTP client.
+"""Win Note backend abstraction and RemoteNotesBackend HTTP client.
 
 Uses only Python stdlib (urllib + http.cookiejar) so the plugin requires zero
 extra Python packages. Keeps session cookie + CSRF token strictly in memory
@@ -42,11 +42,7 @@ def get_data_dir() -> Path:
     override = os.environ.get("WIN_NOTE_DATA_DIR", "").strip()
     if override:
         return Path(override)
-    new_dir = _base_hermes_home() / "data" / "win-note"
-    legacy_dir = _base_hermes_home() / "data" / "mercury-notes"  # pre-rename location
-    if not new_dir.exists() and legacy_dir.exists():
-        return legacy_dir
-    return new_dir
+    return _base_hermes_home() / "data" / "win-note"
 
 
 def _settings_path() -> Path:
@@ -71,7 +67,7 @@ def _write_settings_file(data: dict[str, Any]) -> None:
 
 
 class WinNoteError(Exception):
-    """Structured upstream error from the Mercury server."""
+    """Structured upstream error from the Win Note backend or remote server."""
 
     def __init__(self, message: str, status: int = 502, payload: Any = None):
         super().__init__(message)
@@ -80,7 +76,7 @@ class WinNoteError(Exception):
 
 
 @dataclass(frozen=True)
-class MercuryConfig:
+class RemoteConfig:
     base_url: str
     username: str = ""
     password: str = ""
@@ -145,8 +141,8 @@ def _read_dotenv_fallback() -> dict[str, str]:
     return values
 
 
-def load_config() -> MercuryConfig:
-    """Resolve Mercury connection config from settings.json / environment / $HERMES_HOME/.env."""
+def load_config() -> RemoteConfig:
+    """Resolve remote notes server config from settings.json / environment / $HERMES_HOME/.env."""
     dotenv = _read_dotenv_fallback()
     saved = _read_settings_file()
 
@@ -154,8 +150,7 @@ def load_config() -> MercuryConfig:
         val = str(saved.get(saved_key) or "").strip()
         if val:
             return val
-        legacy = env_name.replace("WIN_NOTE_", "MERCURY_NOTES_")  # pre-rename env names
-        return (os.environ.get(env_name) or dotenv.get(env_name) or os.environ.get(legacy) or dotenv.get(legacy) or default).strip()
+        return (os.environ.get(env_name) or dotenv.get(env_name) or default).strip()
 
     base_url = get("WIN_NOTE_URL", "remoteUrl").rstrip("/")
     username = get("WIN_NOTE_USERNAME", "remoteUsername")
@@ -169,7 +164,7 @@ def load_config() -> MercuryConfig:
         timeout_s = max(3.0, min(120.0, float(timeout_raw)))
     except ValueError:
         timeout_s = 20.0
-    return MercuryConfig(
+    return RemoteConfig(
         base_url=base_url,
         username=username,
         password=password,
@@ -180,7 +175,7 @@ def load_config() -> MercuryConfig:
 
 
 class NotesBackend(Protocol):
-    """Storage backend interface (RemoteMercuryBackend today; LocalSqliteBackend drop-in later)."""
+    """Storage backend interface (LocalSqliteBackend and RemoteNotesBackend)."""
 
     def status(self) -> dict[str, Any]: ...
     def tree(self) -> dict[str, Any]: ...
@@ -201,12 +196,12 @@ class _NoRedirectHandler(urllib.request.HTTPRedirectHandler):
         return None
 
 
-class RemoteMercuryBackend:
-    """Authenticated HTTP client for Mercury's /api/notes/* routes."""
+class RemoteNotesBackend:
+    """Authenticated HTTP client for a remote notes server's /api/notes/* routes."""
 
     MAX_RESPONSE_BYTES = 24 * 1024 * 1024  # 24 MiB ceiling (covers 16 MiB base64 attachments)
 
-    def __init__(self, config: MercuryConfig | None = None):
+    def __init__(self, config: RemoteConfig | None = None):
         self._explicit_config = config
         self._lock = threading.RLock()
         self._cookies = http.cookiejar.CookieJar()
@@ -217,7 +212,7 @@ class RemoteMercuryBackend:
         self._csrf_token: str = ""
         self._active_base_url: str = ""
 
-    def _config(self) -> MercuryConfig:
+    def _config(self) -> RemoteConfig:
         cfg = self._explicit_config or load_config()
         if not cfg.configured:
             raise WinNoteError(
@@ -244,7 +239,7 @@ class RemoteMercuryBackend:
         parsed = urllib.parse.urlsplit(base_url)
         return f"{parsed.scheme}://{parsed.netloc}"
 
-    def _login(self, cfg: MercuryConfig) -> None:
+    def _login(self, cfg: RemoteConfig) -> None:
         self._reset_session()
         body = json.dumps({"username": cfg.username, "password": cfg.password}).encode("utf-8")
         req = urllib.request.Request(
@@ -263,18 +258,18 @@ class RemoteMercuryBackend:
                 data = json.loads(raw.decode("utf-8")) if raw else {}
                 token = str(data.get("csrfToken") or "")
                 if not token:
-                    raise WinNoteError("Mercury login succeeded without csrfToken.", status=502)
+                    raise WinNoteError("Remote server login succeeded without csrfToken.", status=502)
                 self._csrf_token = token
                 self._active_base_url = cfg.base_url
         except urllib.error.HTTPError as exc:
             detail = self._parse_error_body(exc)
             raise WinNoteError(
-                f"Mercury login failed ({exc.code}): {detail}",
+                f"Remote server login failed ({exc.code}): {detail}",
                 status=401 if exc.code in (401, 403) else exc.code,
             ) from exc
         except urllib.error.URLError as exc:
             raise WinNoteError(
-                f"Cannot reach Mercury server at {cfg.base_url}: {exc.reason}",
+                f"Cannot reach remote notes server at {cfg.base_url}: {exc.reason}",
                 status=502,
             ) from exc
 
@@ -370,7 +365,7 @@ class RemoteMercuryBackend:
         cfg = self._explicit_config or load_config()
         if not cfg.configured:
             return {
-                "backend": "remote_mercury",
+                "backend": "remote_api",
                 "configured": False,
                 "connected": False,
                 "baseUrl": cfg.base_url,
@@ -381,7 +376,7 @@ class RemoteMercuryBackend:
             tree = self.tree()
             items = tree.get("items") or []
             return {
-                "backend": "remote_mercury",
+                "backend": "remote_api",
                 "configured": True,
                 "connected": True,
                 "baseUrl": cfg.base_url,
@@ -390,7 +385,7 @@ class RemoteMercuryBackend:
             }
         except WinNoteError as exc:
             return {
-                "backend": "remote_mercury",
+                "backend": "remote_api",
                 "configured": True,
                 "connected": False,
                 "baseUrl": cfg.base_url,
@@ -452,7 +447,7 @@ def _load_local_sqlite_cls():
     return module.LocalSqliteBackend
 
 
-_REMOTE_BACKEND: RemoteMercuryBackend | None = None
+_REMOTE_BACKEND: RemoteNotesBackend | None = None
 _LOCAL_BACKEND: Any = None
 _DEFAULT_LOCK = threading.Lock()
 
@@ -466,9 +461,9 @@ def _resolve_storage_mode() -> tuple[str, str]:
     if mode == "local":
         return mode, "local_sqlite"
     if mode == "remote":
-        return mode, "remote_mercury"
+        return mode, "remote_api"
     cfg = load_config()
-    return mode, "remote_mercury" if cfg.configured else "local_sqlite"
+    return mode, "remote_api" if cfg.configured else "local_sqlite"
 
 
 def get_backend() -> NotesBackend:
@@ -481,7 +476,7 @@ def get_backend() -> NotesBackend:
                 _LOCAL_BACKEND = cls(get_data_dir(), WinNoteError)
             return _LOCAL_BACKEND
         if _REMOTE_BACKEND is None:
-            _REMOTE_BACKEND = RemoteMercuryBackend()
+            _REMOTE_BACKEND = RemoteNotesBackend()
         return _REMOTE_BACKEND
 
 
@@ -519,7 +514,7 @@ def test_external_connection(payload: dict[str, Any]) -> dict[str, Any]:
     username = str(payload.get("remoteUsername") if "remoteUsername" in payload else current.username).strip()
     password = str(payload.get("remotePassword") or "") or current.password
     api_key = str(payload.get("remoteApiKey") or "") or current.api_key
-    probe_cfg = MercuryConfig(
+    probe_cfg = RemoteConfig(
         base_url=url,
         username=username,
         password=password,
@@ -527,7 +522,7 @@ def test_external_connection(payload: dict[str, Any]) -> dict[str, Any]:
         auth_type=auth_type if auth_type in ("auto", "session", "bearer", "basic", "none") else "auto",
         timeout_s=10.0,
     )
-    probe = RemoteMercuryBackend(config=probe_cfg)
+    probe = RemoteNotesBackend(config=probe_cfg)
     st = probe.status()
     if not st.get("connected"):
         raise WinNoteError(str(st.get("error") or "Connection test failed."), status=int(st.get("status") or 400))

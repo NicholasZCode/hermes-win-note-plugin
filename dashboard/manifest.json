@@ -1,7 +1,7 @@
 {
   "name": "win-note",
   "label": "Win Note",
-  "description": "OneNote-style rich notes synced to your Mercury server",
+  "description": "OneNote-style rich notes with local SQLite or remote server sync",
   "version": "0.1.1",
   "icon": "BookOpen",
   "tab": { "hidden": true },

@@ -11,7 +11,7 @@ description: >-
 author: NicholasZCode
 license: MIT
 requires_hermes: ">=0.23.6"
-tags: [desktop, notes, editor, mercury, tiptap, yjs, notebooks, productivity]
+tags: [desktop, notes, editor, tiptap, yjs, notebooks, productivity]
 provides_tools:
   - win_note_tree
   - win_note_search
