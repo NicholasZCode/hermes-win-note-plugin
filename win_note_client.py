@@ -105,52 +105,37 @@ class RemoteConfig:
         return bool(self.username and self.password)
 
 
-def _read_dotenv_fallback() -> dict[str, str]:
-    """Read key=value pairs from $HERMES_HOME/.env (falling back to default profile .env)."""
-    hermes_home = os.environ.get("HERMES_HOME")
-    if not hermes_home:
-        local_app = os.environ.get("LOCALAPPDATA")
-        if local_app:
-            hermes_home = str(Path(local_app) / "hermes")
-        else:
-            hermes_home = str(Path.home() / ".hermes")
-    home_path = Path(hermes_home)
-    candidates: list[Path] = []
-    # If running under .../profiles/<name>, inherit base default .env first.
-    if home_path.parent.name == "profiles":
-        candidates.append(home_path.parent.parent / ".env")
-    candidates.append(home_path / ".env")
+def _secret(name: str, default: str = "") -> str:
+    """Resolve a WIN_NOTE_* setting through Hermes's credential route.
 
-    values: dict[str, str] = {}
-    for env_path in candidates:
-        if not env_path.is_file():
-            continue
-        try:
-            for raw in env_path.read_text(encoding="utf-8", errors="ignore").splitlines():
-                line = raw.strip()
-                if not line or line.startswith("#") or "=" not in line:
-                    continue
-                key, val = line.split("=", 1)
-                key = key.strip()
-                val = val.strip()
-                if len(val) >= 2 and val[0] == val[-1] and val[0] in ("'", '"'):
-                    val = val[1:-1]
-                values[key] = val
-        except OSError:
-            pass
-    return values
+    Catalog rule 11: a plugin never reads ``.env`` files or another tool's
+    credential store directly. Inside an agent turn Hermes binds the active
+    profile's secret scope, so ``agent.secret_scope.get_secret`` (public plugin
+    API) resolves the value from that profile's ``.env`` or an external secret
+    source; in the plugin-host/dashboard process, where no scope is bound, it
+    falls through to the process environment exactly as before.
+    """
+    value: Any = None
+    try:
+        from agent.secret_scope import get_secret  # public plugin API
+        value = get_secret(name)
+    except Exception:
+        # Not running inside Hermes, or no profile scope is bound (multiplexing).
+        value = None
+    if value is None:
+        value = os.environ.get(name)
+    return str(value if value is not None else default).strip()
 
 
 def load_config() -> RemoteConfig:
-    """Resolve remote notes server config from settings.json / environment / $HERMES_HOME/.env."""
-    dotenv = _read_dotenv_fallback()
+    """Resolve remote notes server config from settings.json / Hermes secrets."""
     saved = _read_settings_file()
 
     def get(env_name: str, saved_key: str, default: str = "") -> str:
         val = str(saved.get(saved_key) or "").strip()
         if val:
             return val
-        return (os.environ.get(env_name) or dotenv.get(env_name) or default).strip()
+        return _secret(env_name, default)
 
     base_url = get("WIN_NOTE_URL", "remoteUrl").rstrip("/")
     username = get("WIN_NOTE_USERNAME", "remoteUsername")
@@ -159,7 +144,7 @@ def load_config() -> RemoteConfig:
     auth_type = get("WIN_NOTE_AUTH_TYPE", "remoteAuthType", "auto").lower()
     if auth_type not in ("auto", "session", "bearer", "basic", "none"):
         auth_type = "auto"
-    timeout_raw = (os.environ.get("WIN_NOTE_TIMEOUT") or dotenv.get("WIN_NOTE_TIMEOUT") or "20").strip()
+    timeout_raw = _secret("WIN_NOTE_TIMEOUT", "20")
     try:
         timeout_s = max(3.0, min(120.0, float(timeout_raw)))
     except ValueError:
@@ -489,10 +474,9 @@ def reset_backends() -> None:
 
 def get_settings() -> dict[str, Any]:
     saved = _read_settings_file()
-    dotenv = _read_dotenv_fallback()
     mode, active = _resolve_storage_mode()
     cfg = load_config()
-    env_configured = bool(os.environ.get("WIN_NOTE_URL") or dotenv.get("WIN_NOTE_URL"))
+    env_configured = bool(_secret("WIN_NOTE_URL"))
     return {
         "storageMode": mode,
         "activeBackend": active,

@@ -2,7 +2,7 @@
   "name": "win-note",
   "label": "Win Note",
   "description": "OneNote-style rich notes with local SQLite or remote server sync",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "icon": "BookOpen",
   "tab": { "hidden": true },
   "api": "plugin_api.py"

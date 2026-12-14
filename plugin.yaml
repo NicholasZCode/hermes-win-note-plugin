@@ -1,6 +1,6 @@
 name: win-note
 label: Win Note
-version: "0.1.1"
+version: "0.1.2"
 manifest_version: 2
 description: >-
   OneNote-style rich notes workspace for Hermes Desktop (full page on the left rail + dockable

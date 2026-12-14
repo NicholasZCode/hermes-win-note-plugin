@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import os
 import threading
+import types
 import unittest
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
@@ -12,6 +14,7 @@ import sys
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+import win_note_client  # noqa: E402
 from win_note_client import RemoteConfig, RemoteNotesBackend, WinNoteError  # noqa: E402
 
 
@@ -187,6 +190,59 @@ class WinNoteClientTests(unittest.TestCase):
         )
         self.assertEqual(len(basic_client.tree()["items"]), 2)
         self.assertEqual(self.state.login_count, before_logins)
+
+
+class SecretResolutionTests(unittest.TestCase):
+    """Catalog rule 11: settings resolve through Hermes's secret scope, never a .env read."""
+
+    def setUp(self):
+        self._saved = sys.modules.get("agent.secret_scope")
+        self._saved_env = os.environ.get("WIN_NOTE_URL")
+
+    def tearDown(self):
+        if self._saved is None:
+            sys.modules.pop("agent.secret_scope", None)
+        else:
+            sys.modules["agent.secret_scope"] = self._saved
+        if self._saved_env is None:
+            os.environ.pop("WIN_NOTE_URL", None)
+        else:
+            os.environ["WIN_NOTE_URL"] = self._saved_env
+
+    def _install_scope(self, get_secret):
+        module = types.ModuleType("agent.secret_scope")
+        setattr(module, "get_secret", get_secret)
+        sys.modules["agent.secret_scope"] = module
+
+    def test_prefers_hermes_secret_scope(self):
+        os.environ["WIN_NOTE_URL"] = "http://env-should-lose"
+        self._install_scope(lambda name, default=None: "http://from-scope" if name == "WIN_NOTE_URL" else default)
+        self.assertEqual(win_note_client._secret("WIN_NOTE_URL"), "http://from-scope")
+
+    def test_falls_back_to_process_env_when_scope_absent(self):
+        os.environ["WIN_NOTE_URL"] = "http://from-env"
+
+        def _raise(name, default=None):
+            raise ImportError("no scope bound")
+
+        self._install_scope(_raise)
+        self.assertEqual(win_note_client._secret("WIN_NOTE_URL"), "http://from-env")
+
+    def test_falls_back_when_scope_returns_none(self):
+        os.environ["WIN_NOTE_URL"] = "http://from-env"
+        self._install_scope(lambda name, default=None: None)
+        self.assertEqual(win_note_client._secret("WIN_NOTE_URL"), "http://from-env")
+
+    def test_default_used_when_unset(self):
+        os.environ.pop("WIN_NOTE_URL", None)
+        self._install_scope(lambda name, default=None: None)
+        self.assertEqual(win_note_client._secret("WIN_NOTE_URL", "20"), "20")
+
+    def test_no_dotenv_file_reads(self):
+        source = (ROOT / "win_note_client.py").read_text(encoding="utf-8")
+        self.assertFalse(hasattr(win_note_client, "_read_dotenv_fallback"))
+        self.assertNotIn('".env"', source)
+        self.assertNotIn("'.env'", source)
 
 
 if __name__ == "__main__":
